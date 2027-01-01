@@ -46,15 +46,16 @@
 
     header { flex-shrink: 0; padding-top: var(--safe-top); background: rgba(10, 16, 11, 0.9); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--border); z-index: 20; }
     .header-inner { height: var(--header-h); padding: 0 16px; display: flex; align-items: center; justify-content: space-between; }
-    .header-title-wrap { display: flex; align-items: center; gap: 8px; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; }
-    .status-dot.connected { background: var(--accent); box-shadow: 0 0 8px rgba(110, 231, 183, 0.6); }
-    .status-dot.error { background: var(--danger); }
+    .header-title-wrap { display: flex; align-items: center; gap: 16px; }
     h1.app-title { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 700; letter-spacing: .045em; color: #f0d17a; text-shadow: 0 0 12px rgba(226,191,99,.24); }
     .navi-flight { position: relative; display: block; width: 40px; height: 40px; flex: 0 0 40px; visibility: hidden; }
     .navi-flight.visible { visibility: visible; }
     .navi-sprite { position: absolute; top: 10px; left: 11px; width: 18px; height: 20px; filter: drop-shadow(0 0 6px rgba(89,218,232,.68)); animation: navi-flight 3s ease-in-out infinite; }
     .navi-core { position: absolute; inset: 3px 2px; z-index: 1; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); border-radius: 50%; box-shadow: inset -2px -2px 4px rgba(26,78,142,.4), 0 0 7px rgba(91,221,237,.45); }
+    .navi-flight.model-error .navi-sprite { filter: drop-shadow(0 0 7px rgba(255,65,82,.82)); }
+    .navi-flight.model-error .navi-core { background: radial-gradient(circle at 35% 28%, #fff4f4 0 8%, #ffb2b7 20%, #ff455b 56%, #a20d28 100%); box-shadow: inset -2px -2px 4px rgba(111,9,23,.4), 0 0 8px rgba(255,65,82,.62); }
+    .navi-flight.model-error .navi-wing { background: linear-gradient(145deg, rgba(255,234,236,.92), rgba(255,70,91,.3)); border-color: rgba(255,194,201,.66); }
+    .navi-flight.model-error .navi-spark { background: #ffd1d5; box-shadow: 0 0 5px 2px rgba(255,87,103,.72); }
     .navi-wing { position: absolute; z-index: 0; width: 9px; height: 13px; background: linear-gradient(145deg, rgba(226,255,255,.9), rgba(99,207,229,.24)); border: 1px solid rgba(207,250,255,.55); border-radius: 85% 18% 78% 22%; box-shadow: 0 0 4px rgba(106,215,232,.38); }
     .navi-wing.wing-a { left: 0; top: 0; transform: rotate(-34deg); transform-origin: 100% 100%; }
     .navi-wing.wing-b { right: 0; top: 1px; transform: rotate(58deg) scale(.9); transform-origin: 0 100%; }
@@ -104,7 +105,7 @@
     .chart-slot { border: 1px dashed rgba(255,255,255,0.14); border-radius: var(--radius); padding: 18px; text-align: center; color: var(--muted); font-size: 13px; margin-top: 12px; }
 
     .chat-messages { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
-    .msg { max-width: 86%; padding: 11px 14px; border-radius: 16px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .msg { max-width: 86%; padding: 11px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
     .msg.message-enter { animation: message-enter 0.24s cubic-bezier(.2,.8,.2,1) both; }
     .msg.user { align-self: flex-end; background: #1b3320; border: 1px solid rgba(112, 201, 139, 0.24); border-bottom-right-radius: 4px; }
     .msg.assistant { align-self: flex-start; background: linear-gradient(145deg, rgba(90, 125, 59, .08), transparent 70%), var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
@@ -142,8 +143,8 @@
     .chip { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12.5px; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
     .chip:hover { color: var(--text); border-color: rgba(226,191,99,.32); background: var(--surface-2); }
     .chat-composer { flex-shrink: 0; display: flex; gap: 8px; padding: 8px 0 calc(var(--nav-h) + var(--safe-bot) + 12px); background: var(--bg); }
-    .chat-composer input, .todo-add input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 14px; padding: 12px 14px; font-size: 16px; outline: none; }
-    .chat-composer input, .todo-add input, .field input, .field textarea, .field select {
+    .chat-composer input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 14px; padding: 12px 14px; font-size: 16px; outline: none; }
+    .chat-composer input, .field input, .field textarea, .field select {
       border-color: rgba(112,214,210,.34);
       border-radius: 8px;
       background-image: var(--arcane-corners);
@@ -153,7 +154,7 @@
       box-shadow: inset 0 0 16px rgba(112,214,210,.045);
     }
     .chat-composer input { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-    .chat-composer input:focus, .todo-add input:focus, .field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(112,214,210,.8); box-shadow: 0 0 0 3px rgba(112,214,210,.12), inset 0 0 16px rgba(112,214,210,.06); }
+    .chat-composer input:focus, .field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(112,214,210,.8); box-shadow: 0 0 0 3px rgba(112,214,210,.12), inset 0 0 16px rgba(112,214,210,.06); }
     .send-btn { border: none; background: var(--accent); color: #0a100b; font-weight: 700; font-size: 14px; padding: 0 18px; border-radius: 14px; cursor: pointer; }
     .send-btn:hover:not(:disabled) { box-shadow: 0 5px 18px rgba(226,191,99,.2); filter: brightness(1.05); }
     .send-btn:hover:not(:disabled):active { filter: brightness(0.82); }
@@ -161,18 +162,13 @@
     .send-btn-content { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 54px; }
     .send-spinner { display: none; width: 13px; height: 13px; border: 2px solid rgba(10,16,11,.28); border-top-color: #0a100b; border-radius: 50%; }
     .send-btn.loading .send-spinner { display: inline-block; animation: spin 0.75s linear infinite; }
+    .send-btn.loading svg { display: none; }
 
-    .todo-add { display: flex; gap: 8px; margin-bottom: 14px; }
-    .todo-add[hidden] { display: none; }
     .todo-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 8px; }
     .todo-content { flex: 1; min-width: 0; }
     .todo-text { font-size: 15px; overflow-wrap: anywhere; }
     .todo-text.done { text-decoration: line-through; color: var(--muted); }
     .todo-completed-at { margin-top: 4px; color: var(--muted); font-size: 12px; }
-    .todo-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex-wrap: wrap; }
-    .todo-action { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 9px; padding: 6px 8px; font-size: 12px; cursor: pointer; white-space: nowrap; }
-    .todo-action.primary { color: var(--accent); border-color: rgba(226,191,99,.28); }
-    .todo-del { border: none; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
 
     nav.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + var(--safe-bot)); padding-bottom: var(--safe-bot); background: rgba(12, 18, 13, 0.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid rgba(226,191,99,.28); display: flex; justify-content: space-around; align-items: center; z-index: 30; }
     .nav-btn { flex: 1; height: 100%; border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; }
@@ -221,7 +217,6 @@
   <header>
     <div class="header-inner">
       <div class="header-title-wrap">
-        <span id="connDot" class="status-dot"></span>
         <span id="headerNavi" class="navi-flight visible" role="img" aria-label="Navi, hada guía">
           <span class="navi-sprite"><i class="navi-wing wing-a"></i><i class="navi-wing wing-b"></i><i class="navi-wing wing-c"></i><i class="navi-wing wing-d"></i><i class="navi-core"></i><i class="navi-spark"></i></span>
         </span>
@@ -247,14 +242,17 @@
         </div>
       </div>
       <div class="quick-chips">
-        <button class="chip" data-prompt="¿Cómo voy esta semana?">Week Status</button>
-        <button class="chip" data-prompt="Hoy hice ejercicio: gym 45min">Registrar ejercicio</button>
-        <button class="chip" data-prompt="¿Qué pendientes tengo?">Ver pendientes</button>
+        <button class="chip" data-prompt="Dame un resumen de mi semana con los datos de mi status semanal.">Status</button>
+        <button class="chip" data-prompt="Quiero registrar una actividad de hoy.">Activity</button>
+        <button class="chip" data-prompt="Dime únicamente mis tareas activas de Personal, como una lista sencilla. Ignora Trabajo, las tareas en pausa y las completadas. No muestres IDs internos.">Tasks</button>
       </div>
       <form id="chatForm" class="chat-composer">
-        <input id="chatInput" type="text" placeholder="Escribe a Navi o registra una actividad..." autocomplete="off" />
-        <button id="chatSend" class="send-btn" type="submit" aria-live="polite">
-          <span class="send-btn-content"><span id="chatSendLabel">Enviar</span><span class="send-spinner" aria-hidden="true"></span></span>
+        <input id="chatInput" type="text" placeholder="" autocomplete="off" />
+        <button id="chatSend" class="send-btn" type="submit" aria-label="Enviar" aria-live="polite">
+          <span class="send-btn-content">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
+            <span class="send-spinner" aria-hidden="true"></span>
+          </span>
         </button>
       </form>
     </section>
@@ -272,10 +270,6 @@
     <section id="view-todos" class="view">
       <div id="todoTabs" class="segmented" role="tablist"></div>
       <div id="todoStatusTabs" class="segmented" role="tablist" aria-label="Estado de misiones"></div>
-      <form id="todoForm" class="todo-add">
-        <input id="todoInput" type="text" placeholder="Nuevo pendiente..." autocomplete="off" />
-        <button class="send-btn" type="submit">+</button>
-      </form>
       <div id="todosList">
         <div class="card muted">Conecta tu backend en Settings para cargar tus listas.</div>
       </div>
@@ -355,6 +349,7 @@
 
     const state = {
       activeTab: 'chat',
+      modelStatus: 'unknown',
       statusPeriod: 'week',
       todoList: 'personal',
       todoStatus: 'active',
@@ -472,7 +467,13 @@
       $('iosStorageHint').hidden = !standalone || (!!state.conn.url && !!state.conn.token);
     }
     function showToast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
-    function setConnDot(s) { $('connDot').className = 'status-dot' + (s ? ' ' + s : ''); }
+    function setModelStatus(status) {
+      state.modelStatus = status;
+      document.querySelectorAll('.navi-flight').forEach(fairy => fairy.classList.toggle('model-error', status === 'error'));
+      $('headerNavi').setAttribute('aria-label', status === 'error'
+        ? 'Navi, error de conexión con el modelo'
+        : status === 'connected' ? 'Navi, modelo conectado' : 'Navi, hada guía');
+    }
     function flashButton(button) {
       clearTimeout(button._flashTimer);
       button.classList.remove('button-flash');
@@ -509,7 +510,9 @@
         </button>
       `).join('');
       $('bottomNav').querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      $('bottomNav').querySelectorAll('.nav-fairy').forEach(fairy => fairy.classList.toggle('model-error', state.modelStatus === 'error'));
       $('headerNavi').classList.toggle('visible', state.activeTab === 'chat');
+      $('headerNavi').classList.toggle('model-error', state.modelStatus === 'error');
     }
 
     function renderTodoTabs() {
@@ -596,7 +599,7 @@
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       const t = $('view-' + tabId);
       if (t) t.classList.add('active');
-      $('headerTitle').textContent = 'Hey listen!';
+      $('headerTitle').textContent = ({ chat: 'Hey listen!', status: 'Status', todos: 'Tasks' })[tabId] || tabId;
       renderNav();
       if (sourceRect) {
         const target = tabId === 'chat'
@@ -620,7 +623,6 @@
       });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || 'Error del servidor');
-      setConnDot('connected');
       return json.data !== undefined ? json.data : json;
     }
 
@@ -725,7 +727,6 @@
         if (period === 'month') renderMonthlySummary(d, box);
         else renderWeekStatus(d, box);
       } catch (e) {
-        setConnDot('error');
         if (state.statusPeriod === period) {
           if (cache.loaded) showToast(`No se pudo actualizar el status: ${e.message}`);
           else box.innerHTML = `<div class="card" style="color:var(--danger)">${escapeHTML(e.message)}</div>`;
@@ -749,7 +750,6 @@
         renderTodoStatusTabs();
         renderTodos();
       } catch (e) {
-        setConnDot('error');
         if (todosDataCache.loaded) showToast(`No se pudieron actualizar las listas: ${e.message}`);
         else $('todosList').innerHTML = `<div class="card" style="color:var(--danger)">${escapeHTML(e.message)}</div>`;
       }
@@ -774,7 +774,6 @@
       const sections = App2027TodoLists.normalizeTodoSections(state.todosLists[state.todoList]);
       const items = sections[state.todoStatus] || [];
       const el = $('todosList');
-      $('todoForm').hidden = state.todoStatus !== 'active';
       if (!items.length) {
         const emptyMessages = {
           active: 'Sin misiones activas en esta lista.',
@@ -790,29 +789,8 @@
             <div class="todo-text ${state.todoStatus === 'completed' ? 'done' : ''}">${escapeHTML(it.text)}</div>
             ${state.todoStatus === 'completed' && it.completedAt ? `<div class="todo-completed-at">Completada el ${escapeHTML(it.completedAt)}</div>` : ''}
           </div>
-          <div class="todo-actions">
-            ${state.todoStatus === 'active' ? '<button class="todo-action" data-status="paused">Pausar</button><button class="todo-action primary" data-status="completed">Completar</button>' : ''}
-            ${state.todoStatus === 'paused' ? '<button class="todo-action" data-status="active">Reactivar</button><button class="todo-action primary" data-status="completed">Completar</button>' : ''}
-            ${state.todoStatus === 'completed' ? '<button class="todo-action" data-status="active">Reactivar</button>' : ''}
-            <button class="todo-del" aria-label="Eliminar misión" title="Eliminar" data-text="${escapeHTML(encodeURIComponent(it.text))}">×</button>
-          </div>
         </div>
       `).join('');
-      el.querySelectorAll('.todo-action').forEach(button => button.addEventListener('click', async () => {
-        const row = button.closest('.todo-row');
-        const text = row.querySelector('.todo-del').dataset.text;
-        try {
-          await apiPost({ action: 'setTodoStatus', list: state.todoList, text: decodeURIComponent(text), status: button.dataset.status });
-          await loadTodos(true);
-        } catch (e) { showToast(e.message); }
-      }));
-      el.querySelectorAll('.todo-del').forEach(b => b.addEventListener('click', async () => {
-        try {
-          await apiPost({ action: 'deleteTodo', list: state.todoList, text: decodeURIComponent(b.dataset.text) });
-          showToast('Eliminado');
-          await loadTodos(true);
-        } catch (e) { showToast(e.message); }
-      }));
     }
 
     function saveAppData() {
@@ -935,26 +913,25 @@
       sendButton.disabled = true;
       sendButton.classList.add('loading');
       sendButton.setAttribute('aria-label', 'Navi está pensando');
-      $('chatSendLabel').textContent = 'Pensando';
       let typingIndicator = appendTypingIndicator();
       try {
         const d = await apiPost({ action: 'chat', message: msg, history: state.chatHistory });
         typingIndicator.remove();
         typingIndicator = null;
+        setModelStatus('connected');
         appendMsg('assistant', d.reply, d.actionsExecuted);
         state.chatHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: d.reply });
         if (state.chatHistory.length > 20) state.chatHistory = state.chatHistory.slice(-20);
         if (d.actionsExecuted && d.actionsExecuted.some(action => action.ok)) startDashboardPreload(true);
       } catch (e) {
         typingIndicator?.remove();
-        setConnDot('error');
+        setModelStatus('error');
         appendMsg('assistant', '⚠️ ' + e.message);
       } finally {
         typingIndicator?.remove();
         sendButton.disabled = false;
         sendButton.classList.remove('loading');
-        sendButton.removeAttribute('aria-label');
-        $('chatSendLabel').textContent = 'Enviar';
+        sendButton.setAttribute('aria-label', 'Enviar');
       }
     }
 
@@ -1049,7 +1026,7 @@
             applyConfig(s.config);
             $('apiKeyStatus').textContent = s.hasApiKey ? `(guardada: ${s.apiKeyPreview})` : '(sin configurar)';
             if (!silent) showToast('Esquema cargado ✓');
-          } catch (e) { if (!silent) showToast(e.message); setConnDot('error'); }
+          } catch (e) { if (!silent) showToast(e.message); }
         }
       });
     }
@@ -1080,15 +1057,9 @@
     });
     $('btnPeriodWeek').addEventListener('click', () => { state.statusPeriod = 'week'; $('btnPeriodWeek').classList.add('active'); $('btnPeriodMonth').classList.remove('active'); loadStatus('week'); });
     $('btnPeriodMonth').addEventListener('click', () => { state.statusPeriod = 'month'; $('btnPeriodMonth').classList.add('active'); $('btnPeriodWeek').classList.remove('active'); loadStatus('month'); });
-    $('todoForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const text = $('todoInput').value.trim();
-      if (!text) return;
-      try { await apiPost({ action: 'addTodo', list: state.todoList, text }); $('todoInput').value = ''; showToast('Agregado'); loadTodos(true); } catch (err) { showToast(err.message); }
-    });
     $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
     document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt)));
-    $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); startDashboardPreload(); } catch (e) { setConnDot('error'); showToast(e.message); } });
+    $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); startDashboardPreload(); } catch (e) { showToast(e.message); } });
     $('btnPullSettings').addEventListener('click', () => pullSettings(false));
     $('btnSaveLocal').addEventListener('click', async () => {
       const saved = await saveLocal();
@@ -1117,7 +1088,7 @@
         showToast('Esquema guardado y sincronizado ✓');
         $('settingsModal').classList.remove('open');
         startDashboardPreload(true);
-      } catch (e) { setConnDot('error'); showToast(e.message); }
+      } catch (e) { showToast(e.message); }
     });
 
     $('btnClearChat').addEventListener('click', () => {

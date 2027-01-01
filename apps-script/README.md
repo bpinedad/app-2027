@@ -14,7 +14,7 @@ The full backend currently lives in the user's Apps Script project, not in this 
    if (todoResult.handled) return json_({ ok: true, data: todoResult.data });
    ```
 
-3. In `handleChat_`, load todos with `naviTodoGetData_(cfg, 'all')` and include all three sections in the prompt context. Route `add_todo`, `set_todo_status`, and `delete_todo` model actions through `naviTodoChatAction_(cfg, act)`.
+3. In `handleChat_`, load todos with `naviTodoGetData_(cfg, 'all')`, format them with `naviTodoChatContext_(todos)`, and append `naviTodoChatInstructions_()` to the system prompt. This keeps internal list IDs out of Navi's context. For a Personal-only task summary, pass `true` as the formatter's second argument. Route `add_todo`, `set_todo_status`, and `delete_todo` model actions through `naviTodoChatAction_(cfg, act)`.
 
 Keep the existing `cfg.sources.todos` entries and their Google Docs IDs; no IDs or credentials belong in this module.
 

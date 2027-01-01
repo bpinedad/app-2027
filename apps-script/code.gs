@@ -73,6 +73,27 @@ function naviTodoGetData_(cfg, listId) {
   return { meta: meta, lists: lists };
 }
 
+function naviTodoChatContext_(todoData, personalOnly) {
+  var sources = (todoData.meta || []).filter(function (source) {
+    return !personalOnly || naviTodoNorm_(source.id) === 'personal';
+  });
+  return sources.map(function (source) {
+    var sections = todoData.lists[source.id] || {};
+    var describe = function (items) {
+      return (items || []).map(function (item) {
+        return item.text + (item.completedAt ? ' (completada el ' + item.completedAt + ')' : '');
+      }).join('; ') || 'ninguna';
+    };
+    return source.label + ' — Activas: ' + describe(sections.active) +
+      ' | En pausa: ' + describe(sections.paused) +
+      ' | Completadas: ' + describe(sections.completed);
+  }).join('\n');
+}
+
+function naviTodoChatInstructions_() {
+  return 'Al hablar de pendientes, usa solo sus textos y nombres de lista visibles. Nunca muestres IDs internos, nombres de acciones ni detalles de implementación. Para listar tareas, respeta el filtro solicitado y usa listas sencillas, no tablas Markdown.';
+}
+
 function naviTodoAddItem_(cfg, listId, text) {
   var clean = String(text || '').trim();
   if (!clean) throw new Error('El pendiente está vacío.');

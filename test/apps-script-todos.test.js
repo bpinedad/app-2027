@@ -88,3 +88,25 @@ test('adds new missions inside the active section', () => {
   assert.deepEqual(Array.from(data.active, item => item.text), ['Review roadmap']);
   assert.equal(body.children.find(element => element.text === 'Review roadmap').type, 'LIST_ITEM');
 });
+
+test('formats chat task context without internal IDs and can limit it to Personal', () => {
+  const { context } = createAppsScriptRuntime([]);
+  const todoData = {
+    meta: [
+      { id: 'work', label: 'Trabajo' },
+      { id: 'personal', label: 'Personal' }
+    ],
+    lists: {
+      work: { active: [{ text: 'Write report' }] },
+      personal: { active: [{ text: 'Call dentist' }] }
+    }
+  };
+
+  const allLists = context.naviTodoChatContext_(todoData, false);
+  const personalOnly = context.naviTodoChatContext_(todoData, true);
+
+  assert.match(allLists, /Trabajo — Activas: Write report/);
+  assert.doesNotMatch(allLists, /id=/);
+  assert.equal(personalOnly, 'Personal — Activas: Call dentist | En pausa: ninguna | Completadas: ninguna');
+  assert.match(context.naviTodoChatInstructions_(), /Nunca muestres IDs internos/);
+});
