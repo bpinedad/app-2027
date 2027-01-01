@@ -559,6 +559,21 @@
       }));
     }
 
+    function saveAppData() {
+      if (state.chatLog.length > MAX_CHAT_STORED) state.chatLog = state.chatLog.slice(-MAX_CHAT_STORED);
+      try {
+        localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({
+          version: 2,
+          chatLog: state.chatLog,
+          connection: state.conn
+        }));
+        return true;
+      } catch (error) {
+        console.error('No se pudo guardar el historial y la conexión local:', error);
+        return false;
+      }
+    }
+
     function appendMsg(role, text, actions, persist = true) {
       const box = $('chatMessages');
       const d = document.createElement('div');
@@ -579,22 +594,33 @@
       box.scrollTop = box.scrollHeight;
       if (!persist) return;
       state.chatLog.push({ role, text, actions: actions || [], ts: Date.now() });
-      if (state.chatLog.length > MAX_CHAT_STORED) state.chatLog = state.chatLog.slice(-MAX_CHAT_STORED);
-      try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state.chatLog)); } catch (e) {}
+      saveAppData();
     }
 
     function restoreChatLog() {
       try {
-        const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]');
-        if (!Array.isArray(saved) || !saved.length) return;
+        const stored = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]');
+        let saved;
+        if (Array.isArray(stored)) {
+          saved = stored;
+        } else if (stored && typeof stored === 'object') {
+          saved = Array.isArray(stored.chatLog) ? stored.chatLog : [];
+          if (stored.connection && (!state.conn.url || !state.conn.token)) {
+            state.conn.url = state.conn.url || String(stored.connection.url || '').trim();
+            state.conn.token = state.conn.token || String(stored.connection.token || '').trim();
+          }
+        } else {
+          return;
+        }
         state.chatLog = saved.slice(-MAX_CHAT_STORED);
         state.chatHistory = state.chatLog
           .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
           .map(m => ({ role: m.role, content: m.text }))
           .slice(-20);
-        $('chatMessages').innerHTML = '';
-        state.chatLog.forEach(m => appendMsg(m.role, m.text, m.actions || [], false));
-        state.chatLog = saved.slice(-MAX_CHAT_STORED);
+        if (state.chatLog.length) {
+          $('chatMessages').innerHTML = '';
+          state.chatLog.forEach(m => appendMsg(m.role, m.text, m.actions || [], false));
+        }
       } catch (e) {}
     }
 
@@ -620,8 +646,9 @@
       state.conn.token = $('cfgToken').value.trim();
       const urlSaved = safeSetLS('app2027_url', state.conn.url);
       const tokenSaved = safeSetLS('app2027_token', state.conn.token);
+      const appDataSaved = saveAppData();
       const revision = ++settingsSaveRevision;
-      const saved = urlSaved && tokenSaved;
+      const saved = appDataSaved || (urlSaved && tokenSaved);
       $('localSaveStatus').textContent = 'Guardando copia persistente...';
       const persistentSave = Promise.all([
         writePersistentSettings({ ...state.conn }),
@@ -764,7 +791,7 @@
       if (!confirm('¿Limpiar todo el historial de chat en este dispositivo?')) return;
       state.chatLog = [];
       state.chatHistory = [];
-      try { localStorage.removeItem(CHAT_STORAGE_KEY); } catch (e) {}
+      saveAppData();
       $('chatMessages').innerHTML = '<div class="msg assistant">Historial limpiado. Listo para 2027.</div>';
       showToast('Chat limpiado');
     });
@@ -772,6 +799,7 @@
     renderNav();
     renderTodoTabs();
     restoreChatLog();
+    if (state.conn.url && state.conn.token) saveAppData();
     updateStorageHint();
     document.querySelector('main')?.classList.toggle('chat-mode', state.activeTab === 'chat');
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
