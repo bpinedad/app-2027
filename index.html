@@ -202,6 +202,7 @@
         <label>Token de seguridad personal</label>
         <input id="cfgToken" type="password" placeholder="APP_TOKEN" />
       </div>
+      <div id="localSaveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;">URL y token se guardan en este dispositivo.</div>
       <div class="btn-row" style="margin-bottom:12px;">
         <button id="btnTestConn" class="btn" type="button">Probar conexión</button>
         <button id="btnPullSettings" class="btn" type="button">Cargar esquema</button>
@@ -539,8 +540,13 @@
     function saveLocal() {
       state.conn.url = $('cfgUrl').value.trim();
       state.conn.token = $('cfgToken').value.trim();
-      safeSetLS('app2027_url', state.conn.url);
-      safeSetLS('app2027_token', state.conn.token);
+      const urlSaved = safeSetLS('app2027_url', state.conn.url);
+      const tokenSaved = safeSetLS('app2027_token', state.conn.token);
+      const saved = urlSaved && tokenSaved;
+      $('localSaveStatus').textContent = saved
+        ? 'URL y token guardados en este dispositivo.'
+        : 'No se pudieron guardar. Comprueba los permisos de almacenamiento del navegador.';
+      return saved;
     }
 
     function applyConfig(cfg) {
@@ -572,8 +578,12 @@
       $('settingsModal').classList.add('open');
       if (state.conn.url && state.conn.token) pullSettings(true);
     });
-    $('closeSettings').addEventListener('click', () => $('settingsModal').classList.remove('open'));
-    $('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) $('settingsModal').classList.remove('open'); });
+    $('cfgUrl').addEventListener('input', saveLocal);
+    $('cfgToken').addEventListener('input', saveLocal);
+    $('closeSettings').addEventListener('click', () => { saveLocal(); $('settingsModal').classList.remove('open'); });
+    $('settingsModal').addEventListener('click', e => {
+      if (e.target === $('settingsModal')) { saveLocal(); $('settingsModal').classList.remove('open'); }
+    });
     $('refreshBtn').addEventListener('click', () => { if (state.activeTab === 'status') loadStatus(); else if (state.activeTab === 'todos') loadTodos(); });
     $('btnPeriodWeek').addEventListener('click', () => { state.statusPeriod = 'week'; $('btnPeriodWeek').classList.add('active'); $('btnPeriodMonth').classList.remove('active'); loadStatus(); });
     $('btnPeriodMonth').addEventListener('click', () => { state.statusPeriod = 'month'; $('btnPeriodMonth').classList.add('active'); $('btnPeriodWeek').classList.remove('active'); loadStatus(); });
