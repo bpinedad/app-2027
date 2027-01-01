@@ -1,0 +1,61 @@
+name: Deploy Apps Script backend
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps-script/**'
+      - '.github/workflows/deploy-apps-script.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-script-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run tests
+        env:
+          TZ: UTC
+        run: npm test
+
+      - name: Install clasp
+        run: npm install --global @google/clasp@3.4.1
+
+      - name: Configure clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ vars.SCRIPT_ID }}
+        run: |
+          test -n "$CLASPRC_JSON"
+          test -n "$SCRIPT_ID"
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+          node -e 'require("node:fs").writeFileSync("apps-script/.clasp.json", JSON.stringify({ scriptId: process.env.SCRIPT_ID, rootDir: "." }, null, 2) + "\n")'
+
+      - name: Push Apps Script source
+        run: clasp push --force
+        working-directory: apps-script
+
+      - name: Update Web App deployment
+        env:
+          SCRIPT_DEPLOYMENT_ID: ${{ vars.SCRIPT_DEPLOYMENT_ID }}
+        run: |
+          test -n "$SCRIPT_DEPLOYMENT_ID"
+          clasp deploy --deploymentId "$SCRIPT_DEPLOYMENT_ID"
+        working-directory: apps-script

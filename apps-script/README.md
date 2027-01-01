@@ -84,10 +84,12 @@ The weekly/monthly PWA summaries read these tabs. The two task Docs are initiali
 
 ## Publish future repo changes automatically
 
-After the first manual deployment works, automatic deploys can be enabled from GitHub Actions:
+The workflow in `.github/workflows/deploy-apps-script.yml` runs on pushes to `main` that change `apps-script/**`. It runs `npm test`, pushes the source, and updates the existing Web App deployment so its URL stays the same. It can also be started manually from the Actions tab on `main`.
 
-1. Add `CLASPRC_JSON` as a GitHub Actions secret containing the authorized clasp credentials, and add `SCRIPT_DEPLOYMENT_ID` as a repository variable containing the Web App deployment ID.
-2. Add a workflow that checks out the repo, installs clasp, runs `npm test`, then runs `clasp push --force` and `clasp deploy --deploymentId "$SCRIPT_DEPLOYMENT_ID"`.
-3. Restrict the workflow to changes under `apps-script/**` on `main`; never log or commit the credentials.
+In the repository's **Settings → Secrets and variables → Actions**, configure:
 
-Until the project ID, initial deployment ID, and GitHub secret are configured, this repo is the source for the backend code but does not yet publish it to Google's servers.
+- Secret `CLASPRC_JSON`: the contents of the authorized clasp credentials file. This contains a refresh token; treat it like a password and do not commit or print it.
+- Variable `SCRIPT_ID`: the Apps Script project ID.
+- Variable `SCRIPT_DEPLOYMENT_ID`: the Web App deployment ID created for Navi.
+
+The workflow does not run until those values are configured and the workflow is on `main`. It redeploys only after tests pass. Script Properties such as `APP_TOKEN`, `NAVI_DRIVE_ROOT_ID`, and `AI_API_KEY` remain in Apps Script and are not overwritten by source updates.
