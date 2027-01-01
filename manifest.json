@@ -1,7 +1,7 @@
 {
-  "name": "Personal App 2027",
-  "short_name": "2027 App",
-  "description": "Asistente personal mobile-first para Habits 2027, Status y Pendientes.",
+  "name": "Navi",
+  "short_name": "Navi",
+  "description": "Navi, tu asistente personal para progreso y misiones.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
@@ -9,13 +9,13 @@
   "theme_color": "#0a100b",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230a100b'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='%23e2bf63' stroke-width='10'/%3E%3Ctext x='96' y='110' text-anchor='middle' font-family='system-ui,sans-serif' font-size='48' font-weight='700' fill='%23f4f1df'%3E27%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230a100b'/%3E%3Cellipse cx='96' cy='96' rx='72' ry='30' transform='rotate(-32 96 96)' fill='none' stroke='%23e2bf63' stroke-width='7' opacity='.8'/%3E%3Ccircle cx='96' cy='96' r='39' fill='%2362d8a6'/%3E%3Ccircle cx='82' cy='80' r='12' fill='%23e8fff5'/%3E%3Cpath d='M96 20v16m0 120v16M20 96h16m120 0h16' stroke='%23e2bf63' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230a100b'/%3E%3Ccircle cx='256' cy='256' r='154' fill='none' stroke='%23e2bf63' stroke-width='24'/%3E%3Ctext x='256' y='292' text-anchor='middle' font-family='system-ui,sans-serif' font-size='128' font-weight='700' fill='%23f4f1df'%3E27%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230a100b'/%3E%3Cellipse cx='256' cy='256' rx='192' ry='80' transform='rotate(-32 256 256)' fill='none' stroke='%23e2bf63' stroke-width='18' opacity='.8'/%3E%3Ccircle cx='256' cy='256' r='104' fill='%2362d8a6'/%3E%3Ccircle cx='218' cy='212' r='33' fill='%23e8fff5'/%3E%3Cpath d='M256 54v44m0 316v44M54 256h44m316 0h44' stroke='%23e2bf63' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
