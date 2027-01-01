@@ -1,5 +1,5 @@
-const CACHE_NAME = 'personal-app-2027-v6';
-const APP_SHELL = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'personal-app-2027-v7';
+const APP_SHELL = ['./', './index.html', './manifest.json', './settings-actions.js'];
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 
 self.addEventListener('install', event => {

@@ -251,6 +251,7 @@
 
   <div id="toast" class="toast"></div>
 
+  <script src="./settings-actions.js"></script>
   <script>
     const ICONS = {
       chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
@@ -725,12 +726,18 @@
     }
 
     async function pullSettings(silent) {
-      try {
-        const s = await apiPost({ action: 'getSettings' });
-        applyConfig(s.config);
-        $('apiKeyStatus').textContent = s.hasApiKey ? `(guardada: ${s.apiKeyPreview})` : '(sin configurar)';
-        if (!silent) showToast('Esquema cargado ✓');
-      } catch (e) { if (!silent) showToast(e.message); setConnDot('error'); }
+      return App2027SettingsActions.runSettingsPull({
+        silent,
+        saveLocal,
+        load: async () => {
+          try {
+            const s = await apiPost({ action: 'getSettings' });
+            applyConfig(s.config);
+            $('apiKeyStatus').textContent = s.hasApiKey ? `(guardada: ${s.apiKeyPreview})` : '(sin configurar)';
+            if (!silent) showToast('Esquema cargado ✓');
+          } catch (e) { if (!silent) showToast(e.message); setConnDot('error'); }
+        }
+      });
     }
 
     $('settingsBtn').addEventListener('click', () => {
@@ -764,10 +771,7 @@
     $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
     document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt)));
     $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); } catch (e) { setConnDot('error'); showToast(e.message); } });
-    $('btnPullSettings').addEventListener('click', async () => {
-      await saveLocal();
-      pullSettings(false);
-    });
+    $('btnPullSettings').addEventListener('click', () => pullSettings(false));
     $('btnSaveLocal').addEventListener('click', async () => { const saved = await saveLocal(); showToast(saved ? 'Guardado local' : 'No se pudo guardar'); });
     $('btnSaveAll').addEventListener('click', async () => {
       await saveLocal();
