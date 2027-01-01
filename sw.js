@@ -1,4 +1,4 @@
-const CACHE_NAME = 'personal-app-2027-v3';
+const CACHE_NAME = 'personal-app-2027-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 
@@ -28,7 +28,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     try {
-      const response = await fetch(req);
+      const response = await fetch(req, { cache: req.mode === 'navigate' ? 'no-store' : 'default' });
       if (response.ok) {
         try {
           await cache.put(req, response.clone());
