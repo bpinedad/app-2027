@@ -284,6 +284,7 @@
     let settingsDbPromise = null;
     let storagePersistencePromise = null;
     let settingsSaveRevision = 0;
+    let connectionRestoredFromChat = false;
 
     function escapeHTML(value) {
       return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -608,6 +609,7 @@
           if (stored.connection && (!state.conn.url || !state.conn.token)) {
             state.conn.url = state.conn.url || String(stored.connection.url || '').trim();
             state.conn.token = state.conn.token || String(stored.connection.token || '').trim();
+            connectionRestoredFromChat = !!(state.conn.url && state.conn.token);
           }
         } else {
           return;
@@ -657,10 +659,10 @@
         .then(([, persistenceGranted]) => {
           if (revision === settingsSaveRevision) {
             $('localSaveStatus').textContent = persistenceGranted === true
-              ? 'Copia guardada; el navegador confirmó almacenamiento persistente.'
+              ? 'Chat y conexión guardados; almacenamiento persistente confirmado.'
               : persistenceGranted === false
-                ? 'Copia guardada, pero el navegador puede borrarla al liberar espacio.'
-                : 'Copia guardada en IndexedDB; el navegador no confirma su permanencia.';
+                ? 'Chat y conexión guardados, pero el navegador puede borrar la copia.'
+                : 'Chat y conexión guardados en IndexedDB; permanencia no confirmada.';
           }
           return true;
         })
@@ -682,7 +684,9 @@
         const saved = await readPersistentSettings();
         if (state.conn.url && state.conn.token) {
           await writePersistentSettings({ ...state.conn });
-          $('localSaveStatus').textContent = 'Copia persistente guardada en este dispositivo.';
+          $('localSaveStatus').textContent = connectionRestoredFromChat
+            ? 'URL y token restaurados desde el historial local del chat.'
+            : 'Copia persistente guardada en este dispositivo.';
           return;
         }
         if (!saved || !String(saved.url || '').trim() || !String(saved.token || '').trim()) {
