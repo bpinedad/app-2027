@@ -109,4 +109,6 @@ test('formats chat task context without internal IDs and can limit it to Persona
   assert.doesNotMatch(allLists, /id=/);
   assert.equal(personalOnly, 'Personal — Activas: Call dentist | En pausa: ninguna | Completadas: ninguna');
   assert.match(context.naviTodoChatInstructions_(), /Nunca muestres IDs internos/);
+  assert.match(context.naviWeeklySummaryInstructions_(), /fechas sin año/);
+  assert.match(context.naviWeeklySummaryInstructions_(), /Progreso \(logrado\/meta\)/);
 });

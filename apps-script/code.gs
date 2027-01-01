@@ -94,6 +94,10 @@ function naviTodoChatInstructions_() {
   return 'Al hablar de pendientes, usa solo sus textos y nombres de lista visibles. Nunca muestres IDs internos, nombres de acciones ni detalles de implementación. Para listar tareas, respeta el filtro solicitado y usa listas sencillas, no tablas Markdown.';
 }
 
+function naviWeeklySummaryInstructions_() {
+  return 'Al resumir el status semanal, muestra las fechas sin año y usa una tabla compacta con tres columnas: Categoría, Progreso (logrado/meta) y %. Escribe cada categoría una sola vez; combina conteo y meta en Progreso y no repitas el conteo en otra columna.';
+}
+
 function naviTodoAddItem_(cfg, listId, text) {
   var clean = String(text || '').trim();
   if (!clean) throw new Error('El pendiente está vacío.');
