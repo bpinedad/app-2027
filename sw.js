@@ -1,5 +1,6 @@
-const CACHE_NAME = 'personal-app-2027-v2';
+const CACHE_NAME = 'personal-app-2027-v3';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
+const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -19,19 +20,34 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const req = event.request;
-  // Nunca cachear llamadas POST ni peticiones al backend de Apps Script
-  if (req.method !== 'GET' || req.url.includes('script.google.com')) {
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
-  event.respondWith(
-    caches.match(req).then(cached =>
-      fetch(req)
-        .then(res => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
-          return res;
-        })
-        .catch(() => cached)
-    )
-  );
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(req);
+      if (response.ok) {
+        try {
+          await cache.put(req, response.clone());
+          if (req.mode === 'navigate') {
+            await cache.put(INDEX_URL, response.clone());
+          }
+        } catch (error) {
+          console.error('No se pudo actualizar el caché de la app:', error);
+        }
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      if (req.mode === 'navigate') {
+        const cachedIndex = await cache.match(INDEX_URL);
+        if (cachedIndex) return cachedIndex;
+      }
+      throw error;
+    }
+  })());
 });
