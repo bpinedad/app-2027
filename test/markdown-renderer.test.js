@@ -39,3 +39,14 @@ test('renders safe links and fenced code while escaping raw HTML', () => {
   assert.doesNotMatch(html, /<script>|<img|href="javascript:/i);
   assert.match(html, /\[bad\]\(javascript:alert\(1\)\)/);
 });
+
+test('renders a compact single-line Markdown table as a readable table', () => {
+  const compact = 'Resumen semanal\n| Categoría | Meta semanal | Logro actual | % completado | |-----------|--------------|--------------|--------------| | Dieta | 5 registros | 0 | 0 % | | Ejercicio | 5 sesiones | 0 | 0 % |';
+  const html = renderMarkdown(compact);
+
+  assert.match(html, /<p>Resumen semanal<\/p>/);
+  assert.match(html, /<table><thead><tr><th>Categoría<\/th>/);
+  assert.match(html, /<td>Dieta<\/td><td>5 registros<\/td><td>0<\/td><td>0 %<\/td>/);
+  assert.match(html, /<td>Ejercicio<\/td>/);
+  assert.equal((html.match(/<tr>/g) || []).length, 3);
+});

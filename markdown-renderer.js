@@ -27,8 +27,49 @@
     return text.replace(/\u0000(\d+)\u0000/g, (_, index) => placeholders[Number(index)]);
   }
 
+  function parseTableRow(line) {
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
+  }
+
+  function isTableDelimiter(line) {
+    const cells = parseTableRow(line);
+    return cells.length > 1 && cells.every(cell => /^:?-{3,}:?$/.test(cell));
+  }
+
+  function expandCollapsedTables(lines) {
+    return lines.flatMap(line => {
+      const firstPipe = line.indexOf('|');
+      if (firstPipe === -1) return [line];
+      const prefix = line.slice(0, firstPipe).trim();
+      const table = line.slice(firstPipe);
+      const boundaries = [...table.matchAll(/\|\s+\|/g)];
+      if (boundaries.length < 2) return [line];
+
+      const rows = [];
+      let start = 0;
+      boundaries.forEach(boundary => {
+        rows.push(table.slice(start, boundary.index + 1).trim());
+        start = boundary.index + boundary[0].length - 1;
+      });
+      rows.push(table.slice(start).trim());
+      if (rows.length < 3 || !isTableDelimiter(rows[1]) ||
+          parseTableRow(rows[0]).length !== parseTableRow(rows[1]).length) return [line];
+      return [...(prefix ? [prefix] : []), ...rows];
+    });
+  }
+
+  function renderTable(rows) {
+    const headers = parseTableRow(rows[0]);
+    const headerHtml = headers.map(cell => `<th>${renderInline(cell)}</th>`).join('');
+    const bodyHtml = rows.slice(1).map(row => {
+      const cells = parseTableRow(row);
+      return `<tr>${headers.map((_, index) => `<td>${renderInline(cells[index] || '')}</td>`).join('')}</tr>`;
+    }).join('');
+    return `<div class="markdown-table-wrap"><table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
+  }
+
   function renderMarkdown(value) {
-    const lines = String(value ?? '').replace(/\r\n?/g, '\n').split('\n');
+    const lines = expandCollapsedTables(String(value ?? '').replace(/\r\n?/g, '\n').split('\n'));
     const blocks = [];
     let paragraph = [];
     let listTag = '';
@@ -45,7 +86,8 @@
       listTag = '';
     };
 
-    lines.forEach(line => {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
       if (codeLines) {
         if (/^\s*```/.test(line)) {
           blocks.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
@@ -53,13 +95,23 @@
         } else {
           codeLines.push(line);
         }
-        return;
+        continue;
       }
       if (/^\s*```/.test(line)) {
         flushParagraph();
         closeList();
         codeLines = [];
-        return;
+        continue;
+      }
+      if (i + 1 < lines.length && line.includes('|') && isTableDelimiter(lines[i + 1])) {
+        flushParagraph();
+        closeList();
+        const rows = [line];
+        i += 2;
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim()) rows.push(lines[i++]);
+        i--;
+        blocks.push(renderTable(rows));
+        continue;
       }
 
       const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
@@ -68,13 +120,13 @@
         closeList();
         const level = heading[1].length;
         blocks.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
-        return;
+        continue;
       }
       if (/^\s{0,3}(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/.test(line)) {
         flushParagraph();
         closeList();
         blocks.push('<hr>');
-        return;
+        continue;
       }
 
       const listItem = line.match(/^\s{0,3}([-*+]|\d+[.)])\s+(.+)$/);
@@ -87,7 +139,7 @@
           blocks.push(`<${listTag}>`);
         }
         blocks.push(`<li>${renderInline(listItem[2])}</li>`);
-        return;
+        continue;
       }
 
       const quote = line.match(/^\s{0,3}>\s?(.*)$/);
@@ -95,16 +147,16 @@
         flushParagraph();
         closeList();
         blocks.push(`<blockquote><p>${renderInline(quote[1])}</p></blockquote>`);
-        return;
+        continue;
       }
       if (!line.trim()) {
         flushParagraph();
         closeList();
-        return;
+        continue;
       }
       closeList();
       paragraph.push(line);
-    });
+    }
 
     if (codeLines) blocks.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
     flushParagraph();
