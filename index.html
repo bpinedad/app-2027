@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Navi" />
   <title>Navi</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a100b'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='10' transform='rotate(-32 32 32)' fill='none' stroke='%23e2bf63' stroke-width='2' opacity='.8'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%2362d8a6'/%3E%3Ccircle cx='28' cy='27' r='4' fill='%23e8fff5'/%3E%3Cpath d='M32 7v5m0 40v5M7 32h5m40 0h5' stroke='%23e2bf63' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a100b'/%3E%3Cellipse cx='32' cy='32' rx='23' ry='10' transform='rotate(-28 32 32)' fill='none' stroke='%23e2bf63' stroke-width='1.5' opacity='.75'/%3E%3Cpath d='M13 20c-1-7 9-8 13 1l4 7-8-2c-6-1-9-2-9-6Zm38 0c1-7-9-8-13 1l-4 7 8-2c6-1 9-2 9-6ZM13 44c-1 7 9 8 13-1l4-7-8 2c-6 1-9 2-9 6Zm38 0c1 7-9 8-13-1l-4-7 8 2c6 1 9 2 9 6Z' fill='%237ddde2' fill-opacity='.68'/%3E%3Cpath d='m32 19 12 13-12 15-12-15Z' fill='%232caac3'/%3E%3Cpath d='m32 24 7 8-7 10-7-10Z' fill='%23d7ffff'/%3E%3Ccircle cx='11' cy='31' r='1.5' fill='%23e2bf63'/%3E%3Ccircle cx='53' cy='34' r='1.5' fill='%23e2bf63'/%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a100b'/%3E%3Cellipse cx='90' cy='90' rx='68' ry='28' transform='rotate(-32 90 90)' fill='none' stroke='%23e2bf63' stroke-width='6' opacity='.8'/%3E%3Ccircle cx='90' cy='90' r='35' fill='%2362d8a6'/%3E%3Ccircle cx='78' cy='76' r='11' fill='%23e8fff5'/%3E%3Cpath d='M90 20v14m0 112v14M20 90h14m112 0h14' stroke='%23e2bf63' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a100b'/%3E%3Cellipse cx='90' cy='90' rx='68' ry='28' transform='rotate(-28 90 90)' fill='none' stroke='%23e2bf63' stroke-width='5' opacity='.75'/%3E%3Cpath d='M29 54c-4-21 27-24 39 3l12 21-23-6c-18-3-26-7-28-18Zm122 0c4-21-27-24-39 3l-12 21 23-6c18-3 26-7 28-18ZM29 126c-4 21 27 24 39-3l12-21-23 6c-18 3-26 7-28 18Zm122 0c4 21-27 24-39-3l-12-21 23 6c18 3 26 7 28 18Z' fill='%237ddde2' fill-opacity='.68'/%3E%3Cpath d='m90 49 36 41-36 45-36-45Z' fill='%232caac3'/%3E%3Cpath d='m90 64 21 26-21 31-21-31Z' fill='%23d7ffff'/%3E%3Ccircle cx='25' cy='88' r='4' fill='%23e2bf63'/%3E%3Ccircle cx='155' cy='96' r='4' fill='%23e2bf63'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0a100b;
@@ -50,10 +50,16 @@
     .status-dot.error { background: var(--danger); }
     h1.app-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
     .navi-flight { position: relative; width: 34px; height: 34px; flex: 0 0 34px; }
-    .navi-sprite { position: absolute; top: 11px; left: 3px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 8%, #c9ffe7 18%, #62d8a6 55%, #27825d 100%); box-shadow: 0 0 10px 3px rgba(98,216,166,.42); animation: navi-flight 3s ease-in-out infinite; }
-    .navi-sprite::before, .navi-sprite::after { content: ""; position: absolute; top: 3px; width: 7px; height: 5px; border-radius: 50%; background: rgba(201,255,231,.72); filter: blur(.4px); animation: fairy-wings .22s ease-in-out infinite alternate; }
-    .navi-sprite::before { left: -5px; transform-origin: right center; }
-    .navi-sprite::after { right: -5px; transform-origin: left center; animation-delay: .11s; }
+    .navi-sprite { position: absolute; top: 9px; left: 10px; width: 14px; height: 17px; filter: drop-shadow(0 0 5px rgba(89,218,232,.62)); animation: navi-flight 3s ease-in-out infinite; }
+    .navi-core { position: absolute; inset: 4px 3px; z-index: 1; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); clip-path: polygon(50% 0, 100% 46%, 72% 100%, 25% 88%, 0 40%); }
+    .navi-wing { position: absolute; z-index: 0; width: 8px; height: 12px; background: linear-gradient(145deg, rgba(226,255,255,.9), rgba(99,207,229,.24)); border: 1px solid rgba(207,250,255,.55); border-radius: 85% 18% 78% 22%; box-shadow: 0 0 4px rgba(106,215,232,.38); }
+    .navi-wing.wing-a { left: 0; top: 0; transform: rotate(-34deg); transform-origin: 100% 100%; }
+    .navi-wing.wing-b { right: 0; top: 1px; transform: rotate(58deg) scale(.9); transform-origin: 0 100%; }
+    .navi-wing.wing-c { left: 0; bottom: 0; transform: rotate(-125deg) scale(.78); transform-origin: 100% 0; }
+    .navi-wing.wing-d { right: 0; bottom: 0; transform: rotate(145deg) scale(.82); transform-origin: 0 0; }
+    .navi-spark { position: absolute; z-index: 2; top: 1px; right: 0; width: 3px; height: 3px; border-radius: 50%; background: #ffe39a; box-shadow: 0 0 5px 2px rgba(255,218,129,.65); }
+    .navi-wing.wing-a, .navi-wing.wing-c { animation: fairy-wings .32s ease-in-out infinite alternate; }
+    .navi-wing.wing-b, .navi-wing.wing-d { animation: fairy-wings .32s ease-in-out -.16s infinite alternate-reverse; }
     .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; }
 
     main { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
@@ -99,7 +105,7 @@
     .msg.user { align-self: flex-end; background: #1b3320; border: 1px solid rgba(112, 201, 139, 0.24); border-bottom-right-radius: 4px; }
     .msg.assistant { align-self: flex-start; background: linear-gradient(145deg, rgba(90, 125, 59, .08), transparent 70%), var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .assistant-signature { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .035em; }
-    .navi-orb { position: relative; width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 8%, #c9ffe7 18%, #62d8a6 55%, #27825d 100%); box-shadow: 0 0 9px rgba(98,216,166,.58); }
+    .navi-orb { position: relative; width: 9px; height: 11px; flex: 0 0 9px; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); clip-path: polygon(50% 0, 100% 46%, 72% 100%, 25% 88%, 0 40%); filter: drop-shadow(0 0 4px rgba(89,218,232,.72)); }
     .typing-indicator { display: flex; align-items: center; gap: 8px; min-width: 184px; color: var(--muted); font-size: 13px; }
     .typing-indicator .assistant-signature { margin: 0; }
     .typing-label { color: var(--muted); }
@@ -188,7 +194,9 @@
     <div class="header-inner">
       <div class="header-title-wrap">
         <span id="connDot" class="status-dot"></span>
-        <span class="navi-flight" role="img" aria-label="Navi, hada guía"><span class="navi-sprite"></span></span>
+        <span class="navi-flight" role="img" aria-label="Navi, hada guía">
+          <span class="navi-sprite"><i class="navi-wing wing-a"></i><i class="navi-wing wing-b"></i><i class="navi-wing wing-c"></i><i class="navi-wing wing-d"></i><i class="navi-core"></i><i class="navi-spark"></i></span>
+        </span>
         <h1 id="headerTitle" class="app-title">Navi</h1>
       </div>
       <div style="display:flex; gap:8px;">
