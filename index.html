@@ -208,7 +208,7 @@
         <label>Token de seguridad personal</label>
         <input id="cfgToken" type="password" placeholder="APP_TOKEN" />
       </div>
-      <div id="localSaveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;">URL y token se guardan en este dispositivo.</div>
+      <div id="localSaveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;">No hay credenciales guardadas en esta app.</div>
       <div id="iosStorageHint" class="card" hidden style="padding:11px 13px; margin-bottom:12px; font-size:12.5px; color:var(--warn); border-color:rgba(251,191,36,0.28); background:rgba(251,191,36,0.08);">
         En iPhone, Safari y la app abierta desde el icono de inicio pueden guardar datos por separado. Introduce la URL y el token desde Configuración dentro de esta app.
       </div>
@@ -610,17 +610,17 @@
       const tokenSaved = safeSetLS('app2027_token', state.conn.token);
       const revision = ++settingsSaveRevision;
       const saved = urlSaved && tokenSaved;
-      $('localSaveStatus').textContent = 'Guardando ajustes en este dispositivo...';
+      $('localSaveStatus').textContent = 'Guardando copia persistente...';
       const persistentSave = writePersistentSettings({ ...state.conn })
         .then(() => {
-          if (revision === settingsSaveRevision) $('localSaveStatus').textContent = 'URL y token guardados en este dispositivo.';
+          if (revision === settingsSaveRevision) $('localSaveStatus').textContent = 'Copia persistente guardada en este dispositivo.';
           return true;
         })
         .catch(error => {
           console.error('No se pudo guardar la copia persistente de los ajustes:', error);
           if (revision === settingsSaveRevision) {
             $('localSaveStatus').textContent = saved
-              ? 'Guardados en el navegador, pero no se pudo crear la copia persistente.'
+              ? 'Solo se guardaron en el navegador; no se pudo crear la copia persistente.'
               : 'No se pudieron guardar. Comprueba los permisos de almacenamiento del navegador.';
           }
           return saved;
@@ -634,11 +634,16 @@
         const saved = await readPersistentSettings();
         if (state.conn.url && state.conn.token) {
           await writePersistentSettings({ ...state.conn });
+          $('localSaveStatus').textContent = 'Copia persistente guardada en este dispositivo.';
           return;
         }
-        if (!saved || !saved.url || !saved.token) return;
+        if (!saved || !String(saved.url || '').trim() || !String(saved.token || '').trim()) {
+          $('localSaveStatus').textContent = 'No se encontró una copia persistente. Introduce URL y token en esta app.';
+          return;
+        }
         state.conn.url = String(saved.url).trim();
         state.conn.token = String(saved.token).trim();
+        $('localSaveStatus').textContent = 'Credenciales restauradas desde la copia persistente.';
         safeSetLS('app2027_url', state.conn.url);
         safeSetLS('app2027_token', state.conn.token);
         updateStorageHint();
