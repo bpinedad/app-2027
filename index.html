@@ -282,6 +282,7 @@
     const SETTINGS_DB_NAME = 'app2027-settings';
     const SETTINGS_STORE_NAME = 'settings';
     let settingsDbPromise = null;
+    let storagePersistencePromise = null;
     let settingsSaveRevision = 0;
 
     function escapeHTML(value) {
@@ -356,6 +357,17 @@
         transaction.onerror = () => reject(transaction.error || new Error('No se pudieron guardar los ajustes persistentes.'));
         transaction.onabort = () => reject(transaction.error || new Error('Se canceló el guardado persistente.'));
       });
+    }
+
+    function requestPersistentOriginStorage() {
+      if (!navigator.storage || typeof navigator.storage.persist !== 'function') return Promise.resolve(null);
+      if (!storagePersistencePromise) {
+        storagePersistencePromise = navigator.storage.persist().catch(error => {
+          console.error('No se pudo solicitar almacenamiento persistente:', error);
+          return false;
+        });
+      }
+      return storagePersistencePromise;
     }
 
     const $ = id => document.getElementById(id);
@@ -611,9 +623,18 @@
       const revision = ++settingsSaveRevision;
       const saved = urlSaved && tokenSaved;
       $('localSaveStatus').textContent = 'Guardando copia persistente...';
-      const persistentSave = writePersistentSettings({ ...state.conn })
-        .then(() => {
-          if (revision === settingsSaveRevision) $('localSaveStatus').textContent = 'Copia persistente guardada en este dispositivo.';
+      const persistentSave = Promise.all([
+        writePersistentSettings({ ...state.conn }),
+        requestPersistentOriginStorage()
+      ])
+        .then(([, persistenceGranted]) => {
+          if (revision === settingsSaveRevision) {
+            $('localSaveStatus').textContent = persistenceGranted === true
+              ? 'Copia guardada; el navegador confirmó almacenamiento persistente.'
+              : persistenceGranted === false
+                ? 'Copia guardada, pero el navegador puede borrarla al liberar espacio.'
+                : 'Copia guardada en IndexedDB; el navegador no confirma su permanencia.';
+          }
           return true;
         })
         .catch(error => {
