@@ -19,5 +19,24 @@
     return items.find(item => item.id === 'personal')?.id || items[0]?.id || currentId;
   }
 
-  return { orderTodoLists, chooseTodoListId };
+  function normalizeTodoSections(list) {
+    const empty = { active: [], paused: [], completed: [] };
+    if (Array.isArray(list)) {
+      list.forEach(item => {
+        const status = item.status || (item.done ? 'completed' : 'active');
+        if (empty[status]) empty[status].push({ ...item, status });
+      });
+      return empty;
+    }
+
+    if (!list || typeof list !== 'object') return empty;
+    Object.keys(empty).forEach(status => {
+      if (Array.isArray(list[status])) {
+        empty[status] = list[status].map(item => ({ ...item, status }));
+      }
+    });
+    return empty;
+  }
+
+  return { orderTodoLists, chooseTodoListId, normalizeTodoSections };
 });

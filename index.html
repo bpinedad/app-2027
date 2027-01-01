@@ -150,11 +150,15 @@
     .send-btn.loading .send-spinner { display: inline-block; animation: spin 0.75s linear infinite; }
 
     .todo-add { display: flex; gap: 8px; margin-bottom: 14px; }
-    .todo-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 8px; }
-    .todo-check { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--muted); background: transparent; color: #0a100b; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; font-size: 13px; font-weight: 800; }
-    .todo-check.done { background: var(--accent); border-color: var(--accent); }
-    .todo-text { flex: 1; font-size: 15px; }
+    .todo-add[hidden] { display: none; }
+    .todo-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 8px; }
+    .todo-content { flex: 1; min-width: 0; }
+    .todo-text { font-size: 15px; overflow-wrap: anywhere; }
     .todo-text.done { text-decoration: line-through; color: var(--muted); }
+    .todo-completed-at { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .todo-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex-wrap: wrap; }
+    .todo-action { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 9px; padding: 6px 8px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .todo-action.primary { color: var(--accent); border-color: rgba(226,191,99,.28); }
     .todo-del { border: none; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
 
     nav.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + var(--safe-bot)); padding-bottom: var(--safe-bot); background: rgba(12, 18, 13, 0.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid rgba(226,191,99,.28); display: flex; justify-content: space-around; align-items: center; z-index: 30; }
@@ -254,6 +258,7 @@
 
     <section id="view-todos" class="view">
       <div id="todoTabs" class="segmented" role="tablist"></div>
+      <div id="todoStatusTabs" class="segmented" role="tablist" aria-label="Estado de misiones"></div>
       <form id="todoForm" class="todo-add">
         <input id="todoInput" type="text" placeholder="Nuevo pendiente..." autocomplete="off" />
         <button class="send-btn" type="submit">+</button>
@@ -338,8 +343,9 @@
       activeTab: 'chat',
       statusPeriod: 'week',
       todoList: 'personal',
+      todoStatus: 'active',
       todosMeta: [{ id: 'personal', label: 'Personal' }, { id: 'work', label: 'Trabajo' }],
-      todosLists: { work: [], personal: [] },
+      todosLists: { work: {}, personal: {} },
       navItems: [
         { id: 'chat', label: 'Chat', title: 'Navi', icon: 'chat', enabled: true },
         { id: 'status', label: 'Progreso', title: 'Mapa de progreso', icon: 'status', enabled: true },
@@ -497,6 +503,23 @@
         `<button class="${m.id === state.todoList ? 'active' : ''}" data-list="${escapeHTML(m.id)}">${escapeHTML(m.label)}</button>`
       ).join('');
       $('todoTabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.todoList = b.dataset.list; renderTodoTabs(); renderTodos(); }));
+    }
+
+    const TODO_STATUSES = [
+      { id: 'active', label: 'Activas' },
+      { id: 'paused', label: 'En pausa' },
+      { id: 'completed', label: 'Completadas' }
+    ];
+
+    function renderTodoStatusTabs() {
+      $('todoStatusTabs').innerHTML = TODO_STATUSES.map(status =>
+        `<button class="${status.id === state.todoStatus ? 'active' : ''}" data-status="${status.id}" role="tab" aria-selected="${status.id === state.todoStatus}">${status.label}</button>`
+      ).join('');
+      $('todoStatusTabs').querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+        state.todoStatus = button.dataset.status;
+        renderTodoStatusTabs();
+        renderTodos();
+      }));
     }
 
     function todoListLabel(id, label) {
@@ -704,9 +727,12 @@
           ...item,
           label: todoListLabel(item.id, item.label)
         })));
-        state.todosLists = d.lists || {};
+        state.todosLists = Object.fromEntries(Object.entries(d.lists || {}).map(([id, list]) =>
+          [id, App2027TodoLists.normalizeTodoSections(list)]
+        ));
         state.todoList = App2027TodoLists.chooseTodoListId(state.todoList, state.todosMeta);
         renderTodoTabs();
+        renderTodoStatusTabs();
         renderTodos();
       } catch (e) {
         setConnDot('error');
@@ -731,21 +757,47 @@
     }
 
     function renderTodos() {
-      const items = state.todosLists[state.todoList] || [];
+      const sections = App2027TodoLists.normalizeTodoSections(state.todosLists[state.todoList]);
+      const items = sections[state.todoStatus] || [];
       const el = $('todosList');
-      if (!items.length) { el.innerHTML = '<div class="card muted">Sin pendientes en esta lista.</div>'; return; }
+      $('todoForm').hidden = state.todoStatus !== 'active';
+      if (!items.length) {
+        const emptyMessages = {
+          active: 'Sin misiones activas en esta lista.',
+          paused: 'No hay misiones en pausa.',
+          completed: 'Aún no hay misiones completadas.'
+        };
+        el.innerHTML = `<div class="card muted">${emptyMessages[state.todoStatus]}</div>`;
+        return;
+      }
       el.innerHTML = items.map(it => `
         <div class="todo-row">
-          <button class="todo-check ${it.done ? 'done' : ''}" data-text="${escapeHTML(encodeURIComponent(it.text))}">${it.done ? '✓' : ''}</button>
-          <div class="todo-text ${it.done ? 'done' : ''}">${escapeHTML(it.text)}</div>
-          <button class="todo-del" data-text="${escapeHTML(encodeURIComponent(it.text))}">×</button>
+          <div class="todo-content">
+            <div class="todo-text ${state.todoStatus === 'completed' ? 'done' : ''}">${escapeHTML(it.text)}</div>
+            ${state.todoStatus === 'completed' && it.completedAt ? `<div class="todo-completed-at">Completada el ${escapeHTML(it.completedAt)}</div>` : ''}
+          </div>
+          <div class="todo-actions">
+            ${state.todoStatus === 'active' ? '<button class="todo-action" data-status="paused">Pausar</button><button class="todo-action primary" data-status="completed">Completar</button>' : ''}
+            ${state.todoStatus === 'paused' ? '<button class="todo-action" data-status="active">Reactivar</button><button class="todo-action primary" data-status="completed">Completar</button>' : ''}
+            ${state.todoStatus === 'completed' ? '<button class="todo-action" data-status="active">Reactivar</button>' : ''}
+            <button class="todo-del" aria-label="Eliminar misión" title="Eliminar" data-text="${escapeHTML(encodeURIComponent(it.text))}">×</button>
+          </div>
         </div>
       `).join('');
-      el.querySelectorAll('.todo-check').forEach(b => b.addEventListener('click', async () => {
-        try { await apiPost({ action: 'toggleTodo', list: state.todoList, text: decodeURIComponent(b.dataset.text) }); loadTodos(true); } catch (e) { showToast(e.message); }
+      el.querySelectorAll('.todo-action').forEach(button => button.addEventListener('click', async () => {
+        const row = button.closest('.todo-row');
+        const text = row.querySelector('.todo-del').dataset.text;
+        try {
+          await apiPost({ action: 'setTodoStatus', list: state.todoList, text: decodeURIComponent(text), status: button.dataset.status });
+          await loadTodos(true);
+        } catch (e) { showToast(e.message); }
       }));
       el.querySelectorAll('.todo-del').forEach(b => b.addEventListener('click', async () => {
-        try { await apiPost({ action: 'deleteTodo', list: state.todoList, text: decodeURIComponent(b.dataset.text) }); showToast('Eliminado'); loadTodos(true); } catch (e) { showToast(e.message); }
+        try {
+          await apiPost({ action: 'deleteTodo', list: state.todoList, text: decodeURIComponent(b.dataset.text) });
+          showToast('Eliminado');
+          await loadTodos(true);
+        } catch (e) { showToast(e.message); }
       }));
     }
 
