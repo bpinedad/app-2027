@@ -56,7 +56,7 @@
 - In `handleChat_`, use `naviTodoGetData_(cfg, 'all')`, format task context with `naviTodoChatContext_(todos)`, and append both `naviTodoChatInstructions_()` and `naviWeeklySummaryInstructions_()` to the system instructions. Replace any context that prints `(id="work")` or `(id="personal")`; those are internal IDs and should never be sent as user-facing content.
 - Route chat actions `add_todo`, `set_todo_status`, and `delete_todo` through `naviTodoChatAction_(cfg, act)`.
 
-`naviWeeklySummaryInstructions_()` asks Navi to omit the year from dates, use a single compact **Categoría | Hecho/meta** table, and add one or two brief weekly suggestions grounded in the data.
+`naviWeeklySummaryInstructions_()` preserves Navi's weekly heading, year-free dates, and brief suggestions while simplifying the category table to one score-per-category row.
 
 ## Automate future deploys from `main`
 

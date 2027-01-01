@@ -95,7 +95,7 @@ function naviTodoChatInstructions_() {
 }
 
 function naviWeeklySummaryInstructions_() {
-  return 'Al resumir el status semanal, muestra las fechas sin año. Usa una sola tabla Markdown compacta con dos columnas: Categoría y Hecho/meta. En cada fila escribe solo el nombre de la categoría y el conteo en formato actual/meta (por ejemplo, Dieta | 0/3). No incluyas porcentajes ni explicaciones repetitivas. Después de la tabla, agrega 1 o 2 sugerencias breves y prácticas basadas únicamente en los datos de esa semana.';
+  return 'Al resumir el status semanal, conserva el formato habitual de Navi, con encabezado, fechas sin año y sugerencias semanales breves. Presenta las categorías en una sola tabla compacta, una línea por categoría con su score actual/meta (por ejemplo, Dieta | 0/5). Omite los porcentajes.';
 }
 
 function naviTodoAddItem_(cfg, listId, text) {

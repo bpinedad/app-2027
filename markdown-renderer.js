@@ -36,6 +36,40 @@
     return cells.length > 1 && cells.every(cell => /^:?-{3,}:?$/.test(cell));
   }
 
+  function normalizeHeader(header) {
+    return header.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  function isWeeklySummary(headers) {
+    const normalized = headers.map(normalizeHeader);
+    return normalized[0] === 'categoria' && normalized.slice(1).some(header =>
+      header === 'score' || header.includes('progreso') || header.includes('meta') ||
+      header.includes('logro') || header.includes('actual') || header.includes('hecho'));
+  }
+
+  function weeklyScore(headers, cells) {
+    const normalized = headers.map(normalizeHeader);
+    const combinedIndex = normalized.findIndex(header =>
+      header === 'score' || header === 'hecho/meta' || header.startsWith('progreso'));
+    if (combinedIndex >= 0) return cells[combinedIndex] || '';
+
+    const metaIndex = normalized.findIndex(header => header.includes('meta'));
+    const actualIndex = normalized.findIndex(header =>
+      header.includes('logro') || header.includes('actual') || header === 'hecho');
+    if (metaIndex < 0 || actualIndex < 0) return '';
+
+    const count = value => String(value || '').match(/\d+(?:[.,]\d+)?/)?.[0] || String(value || '').trim();
+    return `${count(cells[actualIndex])}/${count(cells[metaIndex])}`;
+  }
+
+  function renderWeeklySummaryTable(headers, rows) {
+    const bodyHtml = rows.map(row => {
+      const cells = parseTableRow(row);
+      return `<tr><td data-label="Categoría">${renderInline(cells[0] || '')}</td><td data-label="Score">${renderInline(weeklyScore(headers, cells))}</td></tr>`;
+    }).join('');
+    return `<div class="markdown-table-wrap summary-table"><table><thead><tr><th>Categoría</th><th>Score</th></tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
+  }
+
   function expandCollapsedTables(lines) {
     return lines.flatMap(line => {
       const firstPipe = line.indexOf('|');
@@ -60,16 +94,13 @@
 
   function renderTable(rows) {
     const headers = parseTableRow(rows[0]);
+    if (isWeeklySummary(headers)) return renderWeeklySummaryTable(headers, rows.slice(1));
     const headerHtml = headers.map(cell => `<th>${renderInline(cell)}</th>`).join('');
     const bodyHtml = rows.slice(1).map(row => {
       const cells = parseTableRow(row);
       return `<tr>${headers.map((header, index) => `<td data-label="${escapeHtml(header)}">${renderInline(cells[index] || '')}</td>`).join('')}</tr>`;
     }).join('');
-    const normalizedHeaders = headers.map(header => header.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
-    const tableClass = normalizedHeaders.length === 2 && normalizedHeaders[0] === 'categoria' && normalizedHeaders[1] === 'hecho/meta'
-      ? 'markdown-table-wrap summary-table'
-      : 'markdown-table-wrap';
-    return `<div class="${tableClass}"><table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
+    return `<div class="markdown-table-wrap"><table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
   }
 
   function renderMarkdown(value) {

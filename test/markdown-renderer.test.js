@@ -44,19 +44,20 @@ test('renders a Markdown table even when the model wraps it in a code fence', ()
   const html = renderMarkdown('```markdown\n| Categoría | Hecho/meta |\n|---|---|\n| Dieta | 0/3 |\n```');
 
   assert.match(html, /class="markdown-table-wrap summary-table"/);
-  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Hecho\/meta">0\/3<\/td>/);
+  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Score">0\/3<\/td>/);
   assert.equal((html.match(/<tr>/g) || []).length, 2);
   assert.doesNotMatch(html, /<td[^>]*>---<\/td>/);
   assert.doesNotMatch(html, /<pre>/);
 });
 
-test('renders a compact single-line Markdown table as a readable table', () => {
+test('compacts the original weekly summary into one row per category and score', () => {
   const compact = 'Resumen semanal\n| Categoría | Meta semanal | Logro actual | % completado | |-----------|--------------|--------------|--------------| | Dieta | 5 registros | 0 | 0 % | | Ejercicio | 5 sesiones | 0 | 0 % |';
   const html = renderMarkdown(compact);
 
   assert.match(html, /<p>Resumen semanal<\/p>/);
-  assert.match(html, /<table><thead><tr><th>Categoría<\/th>/);
-  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Meta semanal">5 registros/);
+  assert.match(html, /class="markdown-table-wrap summary-table"/);
+  assert.match(html, /<th>Categoría<\/th><th>Score<\/th>/);
+  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Score">0\/5<\/td>/);
   assert.match(html, /<td data-label="Categoría">Ejercicio<\/td>/);
   assert.equal((html.match(/<tr>/g) || []).length, 3);
 });
@@ -65,7 +66,7 @@ test('keeps a compact weekly summary as one two-column table on mobile', () => {
   const html = renderMarkdown('| Categoría | Hecho/meta |\n|---|---|\n| Dieta | 0/3 |\n| Ejercicio | 2/5 |');
 
   assert.match(html, /class="markdown-table-wrap summary-table"/);
-  assert.match(html, /<th>Categoría<\/th><th>Hecho\/meta<\/th>/);
-  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Hecho\/meta">0\/3<\/td>/);
+  assert.match(html, /<th>Categoría<\/th><th>Score<\/th>/);
+  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Score">0\/3<\/td>/);
   assert.equal((html.match(/<tr>/g) || []).length, 3);
 });
