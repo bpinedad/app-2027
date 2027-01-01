@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="2027 App" />
   <title>2027 · Personal App</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e14'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='system-ui,sans-serif' font-size='26' font-weight='700' fill='%236ee7b7'%3E27%3C/text%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b0e14'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%236ee7b7' stroke-width='10'/%3E%3Ctext x='90' y='103' text-anchor='middle' font-family='system-ui,sans-serif' font-size='44' font-weight='700' fill='%23f1f5f9'%3E27%3C/text%3E%3C/svg%3E" />
   <style>
@@ -43,6 +44,7 @@
     .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; }
 
     main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
+    main.chat-mode { overflow: hidden; }
     .view { display: none; min-height: 100%; padding: 16px 16px calc(var(--nav-h) + var(--safe-bot) + 20px); }
     .view.active { display: block; }
     #view-chat.active { display: flex; flex-direction: column; height: 100%; padding: 12px 16px 0; }
@@ -228,6 +230,9 @@
         <button id="btnSaveLocal" class="btn" type="button">Guardar local</button>
         <button id="btnSaveAll" class="btn primary" type="button">Guardar y sincronizar</button>
       </div>
+      <div style="margin-top:14px;">
+        <button id="btnClearChat" class="btn" type="button" style="width:100%; color:var(--muted); background:transparent;">Limpiar chat</button>
+      </div>
     </div>
   </div>
 
@@ -253,11 +258,39 @@
         { id: 'todos', label: 'Pendientes', title: 'Pendientes', icon: 'todos', enabled: true }
       ],
       chatHistory: [],
+      chatLog: [],
       conn: {
-        url: localStorage.getItem('app2027_url') || '',
-        token: localStorage.getItem('app2027_token') || ''
+        url: safeGetLS('app2027_url'),
+        token: safeGetLS('app2027_token')
       }
     };
+    const CHAT_STORAGE_KEY = 'app2027_chat_v1';
+    const MAX_CHAT_STORED = 100;
+
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
+    function safeColor(value) {
+      return /^#[0-9a-f]{3,8}$/i.test(String(value || '')) ? String(value) : '#6ee7b7';
+    }
+
+    function safePercent(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+    }
+
+    function safeGetLS(key) {
+      try { return (localStorage.getItem(key) || '').trim(); }
+      catch (e) { return ''; }
+    }
+
+    function safeSetLS(key, value) {
+      try { localStorage.setItem(key, value); return true; }
+      catch (e) { return false; }
+    }
 
     const $ = id => document.getElementById(id);
     function showToast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
@@ -273,21 +306,24 @@
     function renderNav() {
       const items = state.navItems.filter(n => n.enabled !== false);
       $('bottomNav').innerHTML = items.map(n => `
-        <button class="nav-btn ${n.id === state.activeTab ? 'active' : ''}" data-tab="${n.id}">
+        <button class="nav-btn ${n.id === state.activeTab ? 'active' : ''}" data-tab="${escapeHTML(n.id)}">
           ${ICONS[n.icon] || ICONS.default}
-          <span>${n.label}</span>
+          <span>${escapeHTML(n.label)}</span>
         </button>
       `).join('');
       $('bottomNav').querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     }
 
     function renderTodoTabs() {
-      $('todoTabs').innerHTML = state.todosMeta.map(m => `<button class="${m.id === state.todoList ? 'active' : ''}" data-list="${m.id}">${m.label}</button>`).join('');
+      $('todoTabs').innerHTML = state.todosMeta.map(m =>
+        `<button class="${m.id === state.todoList ? 'active' : ''}" data-list="${escapeHTML(m.id)}">${escapeHTML(m.label)}</button>`
+      ).join('');
       $('todoTabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.todoList = b.dataset.list; renderTodoTabs(); renderTodos(); }));
     }
 
     function switchTab(tabId) {
       state.activeTab = tabId;
+      document.querySelector('main')?.classList.toggle('chat-mode', tabId === 'chat');
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       const t = $('view-' + tabId);
       if (t) t.classList.add('active');
@@ -316,30 +352,30 @@
         <div class="habit-item">
           <div class="habit-head">
             <span class="cat-label">
-              <span class="cat-swatch" style="background:${c.color || '#6ee7b7'}"></span>
-              ${c.category}
+              <span class="cat-swatch" style="background:${safeColor(c.color)}"></span>
+              ${escapeHTML(c.category)}
             </span>
             <div class="habit-actions">
-              <span class="muted">${c.completed} / ${c.goal}</span>
-              <button class="mini-add" data-cat="${c.category}" title="Pintar hoy (nota opcional)">+</button>
+              <span class="muted">${escapeHTML(c.completed)} / ${escapeHTML(c.goal)}</span>
+              <button class="mini-add" data-cat="${escapeHTML(c.category)}" title="Pintar hoy (nota opcional)">+</button>
             </div>
           </div>
-          <div class="bar-bg"><div class="bar-fill" style="width:${c.pct}%; background:${c.color || 'var(--accent)'}"></div></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${safePercent(c.pct)}%; background:${safeColor(c.color)}"></div></div>
         </div>
       `).join('');
 
       box.innerHTML = `
         <div class="card">
           <div class="card-row">
-            <div><div class="muted">${d.range}</div><div class="big-stat">${d.overallPct}%</div></div>
-            <span class="${scorePillClass(d.scoreLabel)}">${d.label} · ${d.scoreLabel}</span>
+            <div><div class="muted">${escapeHTML(d.range)}</div><div class="big-stat">${safePercent(d.overallPct)}%</div></div>
+            <span class="${scorePillClass(d.scoreLabel)}">${escapeHTML(d.label)} · ${escapeHTML(d.scoreLabel)}</span>
           </div>
           <div class="muted" style="margin-top:6px;">
-            ${d.totalCompleted} de ${d.totalGoal} puntos${d.peso !== null && d.peso !== undefined ? ` · Peso: <strong>${d.peso}</strong>` : ''}
+            ${escapeHTML(d.totalCompleted)} de ${escapeHTML(d.totalGoal)} puntos${d.peso !== null && d.peso !== undefined ? ` · Peso: <strong>${escapeHTML(d.peso)}</strong>` : ''}
           </div>
         </div>
         <div class="card">${rows}</div>
-        ${d.notas ? `<div class="card"><div class="muted">Notas de la semana</div><div>${d.notas}</div></div>` : ''}
+        ${d.notas ? `<div class="card"><div class="muted">Notas de la semana</div><div>${escapeHTML(d.notas)}</div></div>` : ''}
       `;
 
       box.querySelectorAll('.mini-add').forEach(b => b.addEventListener('click', async () => {
@@ -366,14 +402,14 @@
           <div class="week-card">
             <div class="card-row">
               <div>
-                <div style="font-weight:650;">${w.label}</div>
-                <div class="muted">${w.range} · ${w.totalCompleted}/${w.totalGoal} pts</div>
+                <div style="font-weight:650;">${escapeHTML(w.label)}</div>
+                <div class="muted">${escapeHTML(w.range)} · ${escapeHTML(w.totalCompleted)}/${escapeHTML(w.totalGoal)} pts</div>
               </div>
-              <span class="${scorePillClass(w.scoreLabel)}">${w.overallPct}% · ${w.scoreLabel}</span>
+              <span class="${scorePillClass(w.scoreLabel)}">${safePercent(w.overallPct)}% · ${escapeHTML(w.scoreLabel)}</span>
             </div>
-            <div class="bar-bg" style="margin-top:10px;"><div class="bar-fill" style="width:${w.overallPct}%"></div></div>
+            <div class="bar-bg" style="margin-top:10px;"><div class="bar-fill" style="width:${safePercent(w.overallPct)}%"></div></div>
             <div class="week-meta">
-              <span>Peso: <strong>${w.peso !== null && w.peso !== undefined ? w.peso : '—'}</strong></span>
+              <span>Peso: <strong>${w.peso !== null && w.peso !== undefined ? escapeHTML(w.peso) : '—'}</strong></span>
               ${deltaHtml}
             </div>
           </div>
@@ -383,8 +419,8 @@
       box.innerHTML = `
         <div class="card">
           <div class="card-row">
-            <div><div class="muted">Promedio mensual · ${d.range}</div><div class="big-stat">${d.overallPct}%</div></div>
-            <span class="${scorePillClass(d.scoreLabel)}">${d.label} · ${d.scoreLabel}</span>
+            <div><div class="muted">Promedio mensual · ${escapeHTML(d.range)}</div><div class="big-stat">${safePercent(d.overallPct)}%</div></div>
+            <span class="${scorePillClass(d.scoreLabel)}">${escapeHTML(d.label)} · ${escapeHTML(d.scoreLabel)}</span>
           </div>
         </div>
         ${weeksHtml || '<div class="card muted">No hay semanas en este mes.</div>'}
@@ -403,7 +439,7 @@
         else renderWeekStatus(d, box);
       } catch (e) {
         setConnDot('error');
-        box.innerHTML = `<div class="card" style="color:var(--danger)">${e.message}</div>`;
+        box.innerHTML = `<div class="card" style="color:var(--danger)">${escapeHTML(e.message)}</div>`;
       }
     }
 
@@ -418,7 +454,7 @@
         renderTodos();
       } catch (e) {
         setConnDot('error');
-        $('todosList').innerHTML = `<div class="card" style="color:var(--danger)">${e.message}</div>`;
+        $('todosList').innerHTML = `<div class="card" style="color:var(--danger)">${escapeHTML(e.message)}</div>`;
       }
     }
 
@@ -428,9 +464,9 @@
       if (!items.length) { el.innerHTML = '<div class="card muted">Sin pendientes en esta lista.</div>'; return; }
       el.innerHTML = items.map(it => `
         <div class="todo-row">
-          <button class="todo-check ${it.done ? 'done' : ''}" data-text="${encodeURIComponent(it.text)}">${it.done ? '✓' : ''}</button>
-          <div class="todo-text ${it.done ? 'done' : ''}">${it.text}</div>
-          <button class="todo-del" data-text="${encodeURIComponent(it.text)}">×</button>
+          <button class="todo-check ${it.done ? 'done' : ''}" data-text="${escapeHTML(encodeURIComponent(it.text))}">${it.done ? '✓' : ''}</button>
+          <div class="todo-text ${it.done ? 'done' : ''}">${escapeHTML(it.text)}</div>
+          <button class="todo-del" data-text="${escapeHTML(encodeURIComponent(it.text))}">×</button>
         </div>
       `).join('');
       el.querySelectorAll('.todo-check').forEach(b => b.addEventListener('click', async () => {
@@ -441,7 +477,7 @@
       }));
     }
 
-    function appendMsg(role, text, actions) {
+    function appendMsg(role, text, actions, persist = true) {
       const box = $('chatMessages');
       const d = document.createElement('div');
       d.className = 'msg ' + role;
@@ -459,6 +495,25 @@
       }
       box.appendChild(d);
       box.scrollTop = box.scrollHeight;
+      if (!persist) return;
+      state.chatLog.push({ role, text, actions: actions || [], ts: Date.now() });
+      if (state.chatLog.length > MAX_CHAT_STORED) state.chatLog = state.chatLog.slice(-MAX_CHAT_STORED);
+      try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state.chatLog)); } catch (e) {}
+    }
+
+    function restoreChatLog() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]');
+        if (!Array.isArray(saved) || !saved.length) return;
+        state.chatLog = saved.slice(-MAX_CHAT_STORED);
+        state.chatHistory = state.chatLog
+          .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
+          .map(m => ({ role: m.role, content: m.text }))
+          .slice(-20);
+        $('chatMessages').innerHTML = '';
+        state.chatLog.forEach(m => appendMsg(m.role, m.text, m.actions || [], false));
+        state.chatLog = saved.slice(-MAX_CHAT_STORED);
+      } catch (e) {}
     }
 
     async function sendChat(text) {
@@ -481,8 +536,8 @@
     function saveLocal() {
       state.conn.url = $('cfgUrl').value.trim();
       state.conn.token = $('cfgToken').value.trim();
-      localStorage.setItem('app2027_url', state.conn.url);
-      localStorage.setItem('app2027_token', state.conn.token);
+      safeSetLS('app2027_url', state.conn.url);
+      safeSetLS('app2027_token', state.conn.token);
     }
 
     function applyConfig(cfg) {
@@ -554,8 +609,19 @@
       } catch (e) { setConnDot('error'); showToast(e.message); }
     });
 
+    $('btnClearChat').addEventListener('click', () => {
+      if (!confirm('¿Limpiar todo el historial de chat en este dispositivo?')) return;
+      state.chatLog = [];
+      state.chatHistory = [];
+      try { localStorage.removeItem(CHAT_STORAGE_KEY); } catch (e) {}
+      $('chatMessages').innerHTML = '<div class="msg assistant">Historial limpiado. Listo para 2027.</div>';
+      showToast('Chat limpiado');
+    });
+
     renderNav();
     renderTodoTabs();
+    restoreChatLog();
+    document.querySelector('main')?.classList.toggle('chat-mode', state.activeTab === 'chat');
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     if (state.conn.url && state.conn.token) pullSettings(true);
   </script>
