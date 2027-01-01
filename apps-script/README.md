@@ -1,70 +1,93 @@
-# Apps Script setup and automatic deployment
+# Navi Apps Script backend
 
-## Important current state
+This directory now contains a complete Google Apps Script Web App backend for the Navi PWA. The Web App uses the configured OpenAI-compatible chat endpoint (Groq by default), calls Google APIs as the deploying Google account, and keeps Drive operations inside the configured `2027` folder.
 
-`apps-script/code.gs` is the Navi mission module, not a complete replacement for the Apps Script backend. Do not run `clasp push` from this folder until the full live backend and its `appsscript.json` are also in the repo; otherwise the Web App could lose its existing endpoints.
+## Capabilities
 
-## One-time setup on your laptop
+- PWA actions: `ping`, `getSettings`, `saveSettings`, `status`, `logHabit`, `todos`, and `chat`.
+- Chat tools to search/read files, create Docs/Sheets/folders, move files within `2027`, edit Docs with native Docs API batch requests, edit Sheets with native Sheets API batch requests or A1 values, and list/create/update Drive comments.
+- Delete-to-trash, comment deletion, and sharing are held until the user enters the exact confirmation `CONFIRMO`; `CANCELAR` discards the pending operation.
+- `naviInitializeWorkspace()` creates or reuses the `Navi 2027 Data`, `Navi Work Tasks`, and `Navi Personal Tasks` files in the configured folder, then saves their IDs in the script's `APP_CONFIG_JSON`.
+- Weekly and monthly status are backed by the `Activity Log` and `Categories` tabs.
 
-1. In the Apps Script project, open **Project Settings** and copy the **Script ID**. Confirm the project contains the current working backend and that its `APP_TOKEN` and `GROQ_API_KEY` are stored in Script Properties.
-2. Enable the Apps Script API in the account's Apps Script settings. In the Apps Script editor's project settings, enable showing the `appsscript.json` manifest.
-3. Install and authorize `clasp`:
+The Docs and Sheets batch tools accept native Google API request objects. This allows formatting, cell colors, formulas, tables, text, paragraph styles, sheet operations, and other API-supported edits without adding a new Apps Script function for each request.
 
-   ```sh
-   npm install --global @google/clasp
-   clasp login
-   ```
+## One-time setup
 
-   Sign in as the Google account that can edit and deploy this script.
-4. Clone the live project into a temporary empty directory:
+### 1. Create the Google project
 
-   ```sh
-   mkdir gas-project-export
-   cd gas-project-export
-   clasp clone YOUR_SCRIPT_ID
-   ```
+1. Create a new Apps Script project at [script.google.com](https://script.google.com), using the Google account that owns or can edit the `2027` folder.
+2. In the project settings, enable the `appsscript.json` manifest.
+3. In the Google Cloud project linked to Apps Script, enable the **Google Drive API**, **Google Docs API**, and **Google Sheets API**. The script uses `UrlFetchApp` with Google's REST APIs rather than advanced-service imports.
+4. In Drive, open the target `2027` folder and copy its folder ID from the URL.
 
-5. Copy the complete cloned project—every `.gs`/HTML file, `.clasp.json`, and `appsscript.json`—into this repo's `apps-script/` directory. Keep the live backend; rename this repo's mission module to `todo-sections.gs` so both files can be included. Integrate the route/chat changes below. Review the diff carefully; never copy `.clasprc.json` or tokens into the repo.
-6. From `apps-script/`, run the tests from the repo root, then do the initial sync:
+### 2. Push this source to the new project
 
-   ```sh
-   cd ../
-   npm test
-   cd apps-script
-   clasp push --force
-   clasp deployments
-   ```
+Install and authorize clasp:
 
-7. Record the existing Web App deployment ID from `clasp deployments`. Update that deployment rather than creating a new one, so the app's endpoint URL remains stable:
+```sh
+npm install --global @google/clasp
+clasp login
+```
 
-   ```sh
-   clasp deploy --deploymentId YOUR_DEPLOYMENT_ID --description "Initial repo sync"
-   ```
+From this directory, create `.clasp.json` locally:
 
-   Re-authorize Docs/Drive scopes if Google prompts you, then test the app's existing `ping`, status, and todos actions.
+```json
+{
+  "scriptId": "YOUR_APPS_SCRIPT_ID",
+  "rootDir": "."
+}
+```
 
-## Connect the mission module
+Then sync and create the first Web App deployment:
 
-- In `doPost`, before its current action switch, add:
+```sh
+clasp push --force
+clasp deploy --description "Navi backend initial deployment"
+clasp deployments
+```
 
-  ```js
-  const todoResult = naviTodoAction_(cfg, action, body);
-  if (todoResult.handled) return json_({ ok: true, data: todoResult.data });
-  ```
+`clasp push --force` replaces the source in the new project, so use a new/empty project, not a live project containing an existing backend. `.clasp.json` contains the project ID, not an authentication credential. Never copy `~/.clasprc.json` into this repo.
 
-- Route the existing `todos` GET handler to `naviTodoGetData_(cfg, p.list || 'all')`.
-- In `handleChat_`, use `naviTodoGetData_(cfg, 'all')`, format task context with `naviTodoChatContext_(todos)`, and append both `naviTodoChatInstructions_()` and `naviWeeklySummaryInstructions_()` to the system instructions. Replace any context that prints `(id="work")` or `(id="personal")`; those are internal IDs and should never be sent as user-facing content.
-- Route chat actions `add_todo`, `set_todo_status`, and `delete_todo` through `naviTodoChatAction_(cfg, act)`.
+### 3. Add script properties and authorize Google
 
-`naviWeeklySummaryInstructions_()` preserves Navi's weekly heading, year-free dates, and brief suggestions while simplifying the category table to one score-per-category row.
+In Apps Script, open **Project Settings → Script Properties** and add:
 
-## Automate future deploys from `main`
+| Property | Value |
+| --- | --- |
+| `APP_TOKEN` | A private random token; generate locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `NAVI_DRIVE_ROOT_ID` | The folder ID copied from the `2027` folder URL |
 
-Once the whole live project is committed under `apps-script/` and the initial sync works:
+Do not put either value in source code or commit them. Run `naviInitializeWorkspace()` from the Apps Script editor. Review the requested permissions and authorize them. It creates the data workbook and task Docs inside `2027` if matching files do not already exist; existing matching files are reused.
 
-1. Add a GitHub Actions **secret** named `CLASPRC_JSON` containing the contents of your laptop's `~/.clasprc.json`. Use a dedicated Google account with only the access needed to edit/deploy this script. Never commit this file.
-2. Add a GitHub Actions **variable** named `SCRIPT_DEPLOYMENT_ID` with the existing Web App deployment ID. `.clasp.json` (with the Script ID and `rootDir`) belongs in the repo; it is not an auth credential.
-3. Add a workflow that runs `npm test`, installs a pinned `@google/clasp` version, writes `CLASPRC_JSON` to `$HOME/.clasprc.json`, then runs `clasp push --force` and `clasp deploy --deploymentId "$SCRIPT_DEPLOYMENT_ID" --description "main $GITHUB_SHA"`. Trigger it only for merges to `main` that change `apps-script/**`.
-4. Protect `main` with pull-request review. After that, the repo is canonical: merge code changes to `main`; Actions syncs them to Apps Script and updates the same Web App URL. Avoid editing code in the Apps Script web editor, because those edits would not be in the repo and the next push would overwrite them.
+The manifest requests broad Drive, Docs, and Sheets OAuth scopes. Google does not offer an OAuth scope limited to one folder. The backend enforces the `2027` root for every Drive, Docs, and Sheets file operation, and refuses moves outside that folder. Keep the Web App's `APP_TOKEN` private. Destructive or sharing actions still require in-chat confirmation.
 
-The workflow is intentionally not enabled yet: the repo still needs the full live backend before it is safe to publish automatically.
+### 4. Connect the PWA
+
+In Navi **Settings**, enter:
+
+- **Apps Script URL**: the `/exec` Web App URL from `clasp deployments`.
+- **Personal security token**: the `APP_TOKEN` script property.
+- **Groq API key** (or another compatible provider's key).
+- Endpoint/model if using a provider other than the defaults.
+
+Choose **Test connection**, then **Save and sync**. The API key is saved in Script Properties, not in `APP_CONFIG_JSON`. The script executes as the deploying account; requests from the PWA are authenticated by `APP_TOKEN`.
+
+## Weekly data format
+
+`Navi 2027 Data` contains:
+
+- `Activity Log`: `Date | Category | Note | Created At`; at most one point per category/day, with additional notes appended to that day's entry.
+- `Categories`: `Category | Weekly Goal | Color`; seeded with Dieta 5, Ejercicio 5, Música 3, Gaming 3, Crecimiento 2, Social 2. Edit goals/colors in this sheet.
+
+The weekly/monthly PWA summaries read these tabs. The two task Docs are initialized with active, paused, and completed sections.
+
+## Publish future repo changes automatically
+
+After the first manual deployment works, automatic deploys can be enabled from GitHub Actions:
+
+1. Add `CLASPRC_JSON` as a GitHub Actions secret containing the authorized clasp credentials, and add `SCRIPT_DEPLOYMENT_ID` as a repository variable containing the Web App deployment ID.
+2. Add a workflow that checks out the repo, installs clasp, runs `npm test`, then runs `clasp push --force` and `clasp deploy --deploymentId "$SCRIPT_DEPLOYMENT_ID"`.
+3. Restrict the workflow to changes under `apps-script/**` on `main`; never log or commit the credentials.
+
+Until the project ID, initial deployment ID, and GitHub secret are configured, this repo is the source for the backend code but does not yet publish it to Google's servers.

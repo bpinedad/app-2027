@@ -1,12 +1,7 @@
 /**
  * Navi / App 2027 — Drive-backed mission sections.
  *
- * This file is the maintained Apps Script module for Google Docs missions.
- * Add it to the existing Apps Script project alongside its current backend.
- * Route GET "todos" to naviTodoGetData_(cfg, listId). In POST, call
- * naviTodoAction_(cfg, action, body) before the existing switch and return
- * its data when handled. Also use naviTodoGetData_ in the chat context and
- * naviTodoChatAction_(cfg, act) in the existing <actions> loop.
+ * Task storage helpers used by backend.gs and chat-tools.gs.
  *
  * Google Docs format: heading paragraphs named "Activas", "En pausa", and
  * "Completadas", each followed by its own bullet list. Legacy flat lists are
@@ -37,8 +32,7 @@ function naviTodoAction_(cfg, action, body) {
       data = naviTodoToggleItem_(cfg, body.list, body.text);
       break;
     case 'deletetodo':
-      data = naviTodoDeleteItem_(cfg, body.list, body.text);
-      break;
+      throw new Error('Para borrar un pendiente y confirmarlo, solicita el borrado desde el chat.');
     default:
       return { handled: false };
   }
@@ -67,6 +61,7 @@ function naviTodoGetData_(cfg, listId) {
     meta.push({ id: source.id, label: source.label });
     if (requested === 'all' || requested === naviTodoNorm_(source.id) ||
         requested === naviTodoNorm_(source.label)) {
+      naviDriveWithinRoot_(source.docId);
       lists[source.id] = naviTodoReadDoc_(source.docId).sections;
     }
   });
@@ -332,6 +327,7 @@ function naviTodoFindSource_(cfg, listId) {
       (naviTodoNorm_(item.id) === target || naviTodoNorm_(item.label) === target);
   });
   if (!source) throw new Error('Lista de pendientes no configurada: ' + listId);
+  naviDriveWithinRoot_(source.docId);
   return source;
 }
 

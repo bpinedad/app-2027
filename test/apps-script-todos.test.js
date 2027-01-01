@@ -50,7 +50,8 @@ function createAppsScriptRuntime(initialTexts) {
       getScriptLock: () => ({ waitLock() {}, releaseLock() {} })
     },
     Utilities: { formatDate: () => '01/01/2027' },
-    Session: { getScriptTimeZone: () => 'America/Vancouver' }
+    Session: { getScriptTimeZone: () => 'America/Vancouver' },
+    naviDriveWithinRoot_: () => ({ id: 'doc' })
   };
   const source = fs.readFileSync(path.join(__dirname, '../apps-script/code.gs'), 'utf8');
   vm.runInNewContext(source, context);
