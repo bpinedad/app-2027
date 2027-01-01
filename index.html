@@ -725,7 +725,6 @@
     }
 
     async function pullSettings(silent) {
-      await saveLocal();
       try {
         const s = await apiPost({ action: 'getSettings' });
         applyConfig(s.config);
@@ -765,7 +764,10 @@
     $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
     document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt)));
     $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); } catch (e) { setConnDot('error'); showToast(e.message); } });
-    $('btnPullSettings').addEventListener('click', () => pullSettings(false));
+    $('btnPullSettings').addEventListener('click', async () => {
+      await saveLocal();
+      pullSettings(false);
+    });
     $('btnSaveLocal').addEventListener('click', async () => { const saved = await saveLocal(); showToast(saved ? 'Guardado local' : 'No se pudo guardar'); });
     $('btnSaveAll').addEventListener('click', async () => {
       await saveLocal();
