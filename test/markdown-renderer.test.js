@@ -40,6 +40,16 @@ test('renders safe links and fenced code while escaping raw HTML', () => {
   assert.match(html, /\[bad\]\(javascript:alert\(1\)\)/);
 });
 
+test('renders a Markdown table even when the model wraps it in a code fence', () => {
+  const html = renderMarkdown('```markdown\n| Categoría | Hecho/meta |\n|---|---|\n| Dieta | 0/3 |\n```');
+
+  assert.match(html, /class="markdown-table-wrap summary-table"/);
+  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Hecho\/meta">0\/3<\/td>/);
+  assert.equal((html.match(/<tr>/g) || []).length, 2);
+  assert.doesNotMatch(html, /<td[^>]*>---<\/td>/);
+  assert.doesNotMatch(html, /<pre>/);
+});
+
 test('renders a compact single-line Markdown table as a readable table', () => {
   const compact = 'Resumen semanal\n| Categoría | Meta semanal | Logro actual | % completado | |-----------|--------------|--------------|--------------| | Dieta | 5 registros | 0 | 0 % | | Ejercicio | 5 sesiones | 0 | 0 % |';
   const html = renderMarkdown(compact);

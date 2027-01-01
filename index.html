@@ -197,7 +197,7 @@
     .todo-completed-at { margin-top: 4px; color: var(--muted); font-size: 12px; }
 
     nav.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + var(--safe-bot)); padding-bottom: var(--safe-bot); background: rgba(12, 18, 13, 0.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid rgba(226,191,99,.28); display: flex; justify-content: space-around; align-items: flex-end; z-index: 30; }
-    .nav-btn { flex: 1; height: 44px; border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .nav-btn { flex: 1; height: 44px; padding-bottom: 2px; border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .nav-btn.active { color: var(--accent); text-shadow: 0 0 16px rgba(226,191,99,.2); background: radial-gradient(ellipse at 50% 100%, rgba(226,191,99,.1), transparent 72%); }
     .nav-btn svg { width: 22px; height: 22px; }
     .nav-btn[data-tab="chat"] { position: relative; }
@@ -269,7 +269,7 @@
         </div>
       </div>
       <div class="quick-chips">
-        <button class="chip" data-prompt="Dame un resumen de mi semana, con fechas sin año. Usa una sola tabla Markdown compacta con dos columnas: Categoría y Hecho/meta. En cada fila pon solo el nombre de la categoría y el conteo en formato actual/meta (por ejemplo, Dieta | 0/3). Sin porcentaje, texto explicativo ni palabras repetidas como logrado o completado.">Status</button>
+        <button class="chip" data-prompt="Dame mi status de la semana" data-context="Resume mi semana en español y pon las fechas sin año. Muestra una única tabla Markdown compacta con dos columnas: Categoría y Hecho/meta; usa conteos como Dieta | 0/3. No incluyas porcentajes ni explicaciones repetitivas. Después de la tabla, agrega 1 o 2 sugerencias breves y prácticas basadas únicamente en los datos de esta semana.">Status</button>
         <button class="chip" data-prompt="Quiero registrar una actividad de hoy.">Register</button>
         <button class="chip" data-prompt="Dime mis tareas del día">Tasks</button>
       </div>
@@ -838,7 +838,7 @@
       }
     }
 
-    function appendMsg(role, text, actions, persist = true) {
+    function appendMsg(role, text, actions, persist = true, historyText = text) {
       const box = $('chatMessages');
       const d = document.createElement('div');
       d.className = 'msg ' + role;
@@ -873,7 +873,7 @@
       box.appendChild(d);
       box.scrollTop = box.scrollHeight;
       if (!persist) return;
-      state.chatLog.push({ role, text, actions: actions || [], ts: Date.now() });
+      state.chatLog.push({ role, text, historyText, actions: actions || [], ts: Date.now() });
       saveAppData();
     }
 
@@ -925,7 +925,7 @@
         state.chatLog = saved.slice(-MAX_CHAT_STORED);
         state.chatHistory = state.chatLog
           .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
-          .map(m => ({ role: m.role, content: m.text }))
+          .map(m => ({ role: m.role, content: typeof m.historyText === 'string' ? m.historyText : m.text }))
           .slice(-20);
         if (state.chatLog.length) {
           $('chatMessages').innerHTML = '';
@@ -934,11 +934,12 @@
       } catch (e) {}
     }
 
-    async function sendChat(text) {
+    async function sendChat(text, context = '') {
       const msg = text.trim();
+      const requestMessage = context ? `${msg}\n\n${context.trim()}` : msg;
       const sendButton = $('chatSend');
       if (!msg || sendButton.disabled) return;
-      appendMsg('user', msg);
+      appendMsg('user', msg, null, true, requestMessage);
       $('chatInput').value = '';
       sendButton.disabled = true;
       $('voiceBtn').disabled = true;
@@ -946,12 +947,12 @@
       sendButton.setAttribute('aria-label', 'Navi está pensando');
       let typingIndicator = appendTypingIndicator();
       try {
-        const d = await apiPost({ action: 'chat', message: msg, history: state.chatHistory });
+        const d = await apiPost({ action: 'chat', message: requestMessage, history: state.chatHistory });
         typingIndicator.remove();
         typingIndicator = null;
         setModelStatus('connected');
         appendMsg('assistant', d.reply, d.actionsExecuted);
-        state.chatHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: d.reply });
+        state.chatHistory.push({ role: 'user', content: requestMessage }, { role: 'assistant', content: d.reply });
         if (state.chatHistory.length > 20) state.chatHistory = state.chatHistory.slice(-20);
         if (d.actionsExecuted && d.actionsExecuted.some(action => action.ok)) startDashboardPreload(true);
       } catch (e) {
@@ -1151,7 +1152,7 @@
     $('btnPeriodMonth').addEventListener('click', () => { state.statusPeriod = 'month'; $('btnPeriodMonth').classList.add('active'); $('btnPeriodWeek').classList.remove('active'); loadStatus('month'); });
     $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
     $('voiceBtn').addEventListener('click', toggleVoiceInput);
-    document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt)));
+    document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt, ch.dataset.context || '')));
     $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); startDashboardPreload(); } catch (e) { showToast(e.message); } });
     $('btnPullSettings').addEventListener('click', () => pullSettings(false));
     $('btnSaveLocal').addEventListener('click', async () => {

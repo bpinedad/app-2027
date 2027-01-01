@@ -94,7 +94,14 @@
       const line = lines[i];
       if (codeLines) {
         if (/^\s*```/.test(line)) {
-          blocks.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+          const fencedLines = codeLines.map(row => row.trim()).filter(Boolean);
+          const isFencedTable = fencedLines.length >= 2 &&
+            fencedLines[0].includes('|') &&
+            isTableDelimiter(fencedLines[1]) &&
+            fencedLines.slice(2).every(row => row.includes('|'));
+          blocks.push(isFencedTable
+            ? renderTable([fencedLines[0], ...fencedLines.slice(2)])
+            : `<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
           codeLines = null;
         } else {
           codeLines.push(line);
