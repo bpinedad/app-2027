@@ -652,6 +652,7 @@
           $('cfgToken').value = state.conn.token;
         }
         await pullSettings(true);
+        $('localSaveStatus').textContent = 'Credenciales restauradas desde la copia persistente.';
       } catch (error) {
         console.error('No se pudieron restaurar los ajustes persistentes:', error);
         $('localSaveStatus').textContent = 'No se pudo restaurar la copia persistente de los ajustes.';
