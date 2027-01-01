@@ -33,7 +33,9 @@
       --safe-bot: env(safe-area-inset-bottom, 0px);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    button { transition: transform 0.16s cubic-bezier(.2,.8,.2,1), filter 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
+    button { position: relative; transition: transform 0.16s cubic-bezier(.2,.8,.2,1), filter 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
+    button::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 0 0 1px rgba(255,222,133,.85), 0 0 15px 3px rgba(226,191,99,.38), inset 0 0 12px rgba(255,230,166,.2); }
+    button.button-flash::before { animation: gold-button-flash .38s ease-out both; }
     button:active:not(:disabled) { transform: scale(1.035); filter: brightness(0.82); }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 10% 0%, rgba(69, 112, 57, .15), transparent 38%), var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; overscroll-behavior: none; }
@@ -49,11 +51,11 @@
     .status-dot.connected { background: var(--accent); box-shadow: 0 0 8px rgba(110, 231, 183, 0.6); }
     .status-dot.error { background: var(--danger); }
     h1.app-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
-    .navi-flight { position: relative; display: block; width: 34px; height: 34px; flex: 0 0 34px; visibility: hidden; }
+    .navi-flight { position: relative; display: block; width: 40px; height: 40px; flex: 0 0 40px; visibility: hidden; }
     .navi-flight.visible { visibility: visible; }
-    .navi-sprite { position: absolute; top: 9px; left: 10px; width: 14px; height: 17px; filter: drop-shadow(0 0 5px rgba(89,218,232,.62)); animation: navi-flight 3s ease-in-out infinite; }
-    .navi-core { position: absolute; inset: 4px 3px; z-index: 1; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); border-radius: 50%; box-shadow: inset -2px -2px 4px rgba(26,78,142,.4), 0 0 7px rgba(91,221,237,.45); }
-    .navi-wing { position: absolute; z-index: 0; width: 8px; height: 12px; background: linear-gradient(145deg, rgba(226,255,255,.9), rgba(99,207,229,.24)); border: 1px solid rgba(207,250,255,.55); border-radius: 85% 18% 78% 22%; box-shadow: 0 0 4px rgba(106,215,232,.38); }
+    .navi-sprite { position: absolute; top: 10px; left: 11px; width: 18px; height: 20px; filter: drop-shadow(0 0 6px rgba(89,218,232,.68)); animation: navi-flight 3s ease-in-out infinite; }
+    .navi-core { position: absolute; inset: 3px 2px; z-index: 1; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); border-radius: 50%; box-shadow: inset -2px -2px 4px rgba(26,78,142,.4), 0 0 7px rgba(91,221,237,.45); }
+    .navi-wing { position: absolute; z-index: 0; width: 9px; height: 13px; background: linear-gradient(145deg, rgba(226,255,255,.9), rgba(99,207,229,.24)); border: 1px solid rgba(207,250,255,.55); border-radius: 85% 18% 78% 22%; box-shadow: 0 0 4px rgba(106,215,232,.38); }
     .navi-wing.wing-a { left: 0; top: 0; transform: rotate(-34deg); transform-origin: 100% 100%; }
     .navi-wing.wing-b { right: 0; top: 1px; transform: rotate(58deg) scale(.9); transform-origin: 0 100%; }
     .navi-wing.wing-c { left: 0; bottom: 0; transform: rotate(-125deg) scale(.78); transform-origin: 100% 0; }
@@ -107,7 +109,7 @@
     .msg.user { align-self: flex-end; background: #1b3320; border: 1px solid rgba(112, 201, 139, 0.24); border-bottom-right-radius: 4px; }
     .msg.assistant { align-self: flex-start; background: linear-gradient(145deg, rgba(90, 125, 59, .08), transparent 70%), var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .assistant-signature { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .035em; }
-    .navi-orb { position: relative; width: 9px; height: 11px; flex: 0 0 9px; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); clip-path: polygon(50% 0, 100% 46%, 72% 100%, 25% 88%, 0 40%); filter: drop-shadow(0 0 4px rgba(89,218,232,.72)); }
+    .navi-orb { position: relative; width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); filter: drop-shadow(0 0 4px rgba(89,218,232,.72)); }
     .typing-indicator { display: flex; align-items: center; gap: 8px; min-width: 184px; color: var(--muted); font-size: 13px; }
     .typing-indicator .assistant-signature { margin: 0; }
     .typing-label { color: var(--muted); }
@@ -187,6 +189,7 @@
     @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes sheet-in { from { opacity: .7; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -6px) scale(.98); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+    @keyframes gold-button-flash { 0% { opacity: 0; transform: scale(.94); } 24% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08); } }
     @keyframes navi-flight { 0%,100% { transform: translate(0, 1px); } 25% { transform: translate(8px, -5px); } 52% { transform: translate(18px, 1px); } 76% { transform: translate(8px, 7px); } }
     @keyframes fairy-wings { from { opacity: .45; scale: .72 1; } to { opacity: .9; scale: 1.15 1.2; } }
     @media (prefers-reduced-motion: reduce) {
@@ -202,7 +205,7 @@
         <span id="headerNavi" class="navi-flight visible" role="img" aria-label="Navi, hada guía">
           <span class="navi-sprite"><i class="navi-wing wing-a"></i><i class="navi-wing wing-b"></i><i class="navi-wing wing-c"></i><i class="navi-wing wing-d"></i><i class="navi-core"></i><i class="navi-spark"></i></span>
         </span>
-        <h1 id="headerTitle" class="app-title">Navi</h1>
+        <h1 id="headerTitle" class="app-title">Hey listen!</h1>
       </div>
       <div style="display:flex; gap:8px;">
         <button id="refreshBtn" class="icon-btn" aria-label="Actualizar">
@@ -446,6 +449,24 @@
     }
     function showToast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
     function setConnDot(s) { $('connDot').className = 'status-dot' + (s ? ' ' + s : ''); }
+    function flashButton(button) {
+      clearTimeout(button._flashTimer);
+      button.classList.remove('button-flash');
+      void button.offsetWidth;
+      button.classList.add('button-flash');
+      button._flashTimer = setTimeout(() => button.classList.remove('button-flash'), 420);
+    }
+
+    document.addEventListener('pointerdown', event => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest('button');
+      if (button && !button.disabled) flashButton(button);
+    });
+    document.addEventListener('click', event => {
+      if (event.detail !== 0 || !(event.target instanceof Element)) return;
+      const button = event.target.closest('button');
+      if (button && !button.disabled) flashButton(button);
+    });
 
     function scorePillClass(label) {
       const l = String(label || '').toLowerCase();
@@ -460,7 +481,7 @@
         <button class="nav-btn ${n.id === state.activeTab ? 'active' : ''}" data-tab="${escapeHTML(n.id)}" aria-label="${escapeHTML(n.id === 'chat' ? 'Chat' : n.label)}">
           ${n.id === 'chat'
             ? `<span class="navi-flight nav-fairy" aria-hidden="true"><span class="navi-sprite"><i class="navi-wing wing-a"></i><i class="navi-wing wing-b"></i><i class="navi-wing wing-c"></i><i class="navi-wing wing-d"></i><i class="navi-core"></i><i class="navi-spark"></i></span></span>`
-            : `${ICONS[n.icon] || ICONS.default}<span>${escapeHTML(n.label)}</span>`}
+            : `${ICONS[n.icon] || ICONS.default}`}
         </button>
       `).join('');
       $('bottomNav').querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -488,7 +509,7 @@
       const endX = to.left;
       const endY = to.top;
       const middleX = (startX + endX) / 2;
-      const middleY = Math.min(startY, endY) - 54;
+      const middleY = (startY + endY) / 2 - 54;
       to.element.style.visibility = 'hidden';
       const flight = from.element.cloneNode(true);
       flight.removeAttribute('id');
@@ -502,7 +523,7 @@
         { transform: `translate3d(${startX}px, ${startY}px, 0) scale(1)` },
         { transform: `translate3d(${middleX}px, ${middleY}px, 0) scale(1.18)` },
         { transform: `translate3d(${endX}px, ${endY}px, 0) scale(1)` }
-      ], { duration: 760, easing: 'cubic-bezier(.22,.8,.3,1)' });
+      ], { duration: 1100, easing: 'cubic-bezier(.22,.8,.3,1)' });
       const finish = () => {
         flight.remove();
         to.element.style.visibility = '';
@@ -534,8 +555,7 @@
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       const t = $('view-' + tabId);
       if (t) t.classList.add('active');
-      const item = state.navItems.find(n => n.id === tabId);
-      if (item) $('headerTitle').textContent = tabId === 'chat' ? 'Navi' : item.title || item.label;
+      $('headerTitle').textContent = 'Hey listen!';
       renderNav();
       if (sourceRect) {
         const target = tabId === 'chat'
