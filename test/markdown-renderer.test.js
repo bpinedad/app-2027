@@ -1,0 +1,41 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { renderMarkdown } = require('../markdown-renderer.js');
+
+test('renders common assistant Markdown blocks and inline formatting', () => {
+  const html = renderMarkdown([
+    '## Resumen',
+    '',
+    '**Listo** y *bien*.',
+    '',
+    '- Una tarea',
+    '- `npm test`',
+    '',
+    '1. Primero',
+    '2. Segundo'
+  ].join('\n'));
+
+  assert.match(html, /<h2>Resumen<\/h2>/);
+  assert.match(html, /<strong>Listo<\/strong> y <em>bien<\/em>/);
+  assert.match(html, /<ul><li>Una tarea<\/li><li><code>npm test<\/code><\/li><\/ul>/);
+  assert.match(html, /<ol><li>Primero<\/li><li>Segundo<\/li><\/ol>/);
+});
+
+test('renders safe links and fenced code while escaping raw HTML', () => {
+  const html = renderMarkdown([
+    '[Docs](https://example.com/?a=1&b=2)',
+    '',
+    '```html',
+    '<img src=x onerror=alert(1)>',
+    '```',
+    '',
+    '<script>alert(1)</script>',
+    '[bad](javascript:alert(1))'
+  ].join('\n'));
+
+  assert.match(html, /href="https:\/\/example\.com\/\?a=1&amp;b=2"/);
+  assert.match(html, /<pre><code>&lt;img src=x onerror=alert\(1\)&gt;<\/code><\/pre>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>|<img|href="javascript:/i);
+  assert.match(html, /\[bad\]\(javascript:alert\(1\)\)/);
+});

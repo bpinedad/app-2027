@@ -109,7 +109,20 @@
     .msg.user { align-self: flex-end; background: #1b3320; border: 1px solid rgba(112, 201, 139, 0.24); border-bottom-right-radius: 4px; }
     .msg.assistant { align-self: flex-start; background: linear-gradient(145deg, rgba(90, 125, 59, .08), transparent 70%), var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .msg.welcome-msg { padding: 8px 11px; white-space: normal; }
-    .msg-text { white-space: pre-wrap; }
+    .msg-text { white-space: normal; }
+    .msg-text > :first-child { margin-top: 0; }
+    .msg-text > :last-child { margin-bottom: 0; }
+    .msg-text p { margin: .3em 0 .75em; }
+    .msg-text h1, .msg-text h2, .msg-text h3, .msg-text h4, .msg-text h5, .msg-text h6 { margin: .65em 0 .35em; line-height: 1.25; color: var(--text); }
+    .msg-text ul, .msg-text ol { margin: .35em 0 .75em; padding-left: 1.45em; }
+    .msg-text li + li { margin-top: .2em; }
+    .msg-text blockquote { margin: .5em 0; padding-left: 10px; border-left: 2px solid var(--accent); color: var(--muted); }
+    .msg-text blockquote p { margin: .2em 0; }
+    .msg-text a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+    .msg-text code { padding: 2px 5px; border-radius: 5px; background: rgba(255,255,255,.08); font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .msg-text pre { max-width: 100%; overflow-x: auto; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(0,0,0,.2); white-space: pre; }
+    .msg-text pre code { padding: 0; background: none; }
+    .msg-text hr { border: 0; border-top: 1px solid var(--border); margin: .7em 0; }
     .welcome-msg .assistant-signature { margin-bottom: 2px; }
     .assistant-signature { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .035em; }
     .navi-orb { position: relative; width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); filter: drop-shadow(0 0 4px rgba(89,218,232,.72)); }
@@ -331,6 +344,7 @@
   <script src="./settings-actions.js"></script>
   <script src="./data-cache.js"></script>
   <script src="./todo-lists.js"></script>
+  <script src="./markdown-renderer.js"></script>
   <script>
     const ICONS = {
       chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1m9.2 9.2 2.1 2.1m0-13.4-2.1 2.1m-9.2 9.2-2.1 2.1"/></svg>',
@@ -832,7 +846,7 @@
         signature.append(orb, name);
         const content = document.createElement('div');
         content.className = 'msg-text';
-        content.textContent = text;
+        content.innerHTML = App2027Markdown.renderMarkdown(text);
         d.append(signature, content);
       } else {
         d.textContent = text;
