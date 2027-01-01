@@ -63,7 +63,7 @@
     const headerHtml = headers.map(cell => `<th>${renderInline(cell)}</th>`).join('');
     const bodyHtml = rows.slice(1).map(row => {
       const cells = parseTableRow(row);
-      return `<tr>${headers.map((_, index) => `<td>${renderInline(cells[index] || '')}</td>`).join('')}</tr>`;
+      return `<tr>${headers.map((header, index) => `<td data-label="${escapeHtml(header)}">${renderInline(cells[index] || '')}</td>`).join('')}</tr>`;
     }).join('');
     return `<div class="markdown-table-wrap"><table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
   }

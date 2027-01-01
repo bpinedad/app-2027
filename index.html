@@ -129,6 +129,16 @@
     .markdown-table-wrap th, .markdown-table-wrap td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
     .markdown-table-wrap th { color: var(--accent); background: rgba(226,191,99,.08); font-weight: 700; white-space: nowrap; }
     .markdown-table-wrap tr:last-child td { border-bottom: 0; }
+    @media (max-width: 520px) {
+      .markdown-table-wrap { overflow: visible; border: 0; }
+      .markdown-table-wrap table { min-width: 0; display: block; }
+      .markdown-table-wrap thead { display: none; }
+      .markdown-table-wrap tbody { display: grid; gap: 8px; }
+      .markdown-table-wrap tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,.025); }
+      .markdown-table-wrap td { min-width: 0; padding: 7px 8px; border: 0; overflow-wrap: anywhere; font-size: .9em; }
+      .markdown-table-wrap td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--muted); font-size: 10px; }
+      .markdown-table-wrap td:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--border); color: var(--accent); font-weight: 700; }
+    }
     .welcome-msg .assistant-signature { margin-bottom: 2px; }
     .assistant-signature { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .035em; }
     .navi-orb { position: relative; width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); filter: drop-shadow(0 0 4px rgba(89,218,232,.72)); }
@@ -160,14 +170,17 @@
     }
     .chat-composer input { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
     .chat-composer input:focus, .field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(112,214,210,.8); box-shadow: 0 0 0 3px rgba(112,214,210,.12), inset 0 0 16px rgba(112,214,210,.06); }
-    .send-btn { border: none; background: var(--accent); color: #0a100b; font-weight: 700; font-size: 14px; padding: 0 18px; border-radius: 14px; cursor: pointer; }
+    .send-btn { flex: 0 0 42px; width: 42px; height: 42px; padding: 0; border: none; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: #0a100b; cursor: pointer; }
     .send-btn:hover:not(:disabled) { box-shadow: 0 5px 18px rgba(226,191,99,.2); filter: brightness(1.05); }
     .send-btn:hover:not(:disabled):active { filter: brightness(0.82); }
     .send-btn:disabled { cursor: wait; opacity: .82; }
-    .send-btn-content { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 54px; }
+    .send-btn-content { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; }
     .send-spinner { display: none; width: 13px; height: 13px; border: 2px solid rgba(10,16,11,.28); border-top-color: #0a100b; border-radius: 50%; }
     .send-btn.loading .send-spinner { display: inline-block; animation: spin 0.75s linear infinite; }
     .send-btn.loading svg { display: none; }
+    .voice-btn { flex: 0 0 42px; width: 42px; height: 42px; padding: 0; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
+    .voice-btn.recording { color: #fff; background: #a31d30; border-color: #ff5367; box-shadow: 0 0 0 3px rgba(255,83,103,.18); animation: record-pulse 1.2s ease-in-out infinite; }
+    .voice-btn:disabled { cursor: wait; opacity: .5; }
 
     .todo-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 8px; }
     .todo-content { flex: 1; min-width: 0; }
@@ -207,6 +220,7 @@
     @keyframes message-enter { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes typing-bounce { 0%, 60%, 100% { opacity: .45; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
     @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes record-pulse { 50% { box-shadow: 0 0 0 6px rgba(255,83,103,.08); } }
     @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes sheet-in { from { opacity: .7; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -6px) scale(.98); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
@@ -248,11 +262,14 @@
       </div>
       <div class="quick-chips">
         <button class="chip" data-prompt="Dame un resumen de mi semana con los datos de mi status semanal.">Status</button>
-        <button class="chip" data-prompt="Quiero registrar una actividad de hoy.">Activity</button>
-        <button class="chip" data-prompt="Dime únicamente mis tareas activas de Personal, como una lista sencilla. Ignora Trabajo, las tareas en pausa y las completadas. No muestres IDs internos.">Tasks</button>
+        <button class="chip" data-prompt="Quiero registrar una actividad de hoy.">Register</button>
+        <button class="chip" data-prompt="Dime mis tareas del día">Tasks</button>
       </div>
       <form id="chatForm" class="chat-composer">
         <input id="chatInput" type="text" placeholder="" autocomplete="off" />
+        <button id="voiceBtn" class="voice-btn" type="button" aria-label="Dictar mensaje" title="Dictar mensaje">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>
+        </button>
         <button id="chatSend" class="send-btn" type="submit" aria-label="Enviar" aria-live="polite">
           <span class="send-btn-content">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
@@ -916,6 +933,7 @@
       appendMsg('user', msg);
       $('chatInput').value = '';
       sendButton.disabled = true;
+      $('voiceBtn').disabled = true;
       sendButton.classList.add('loading');
       sendButton.setAttribute('aria-label', 'Navi está pensando');
       let typingIndicator = appendTypingIndicator();
@@ -935,8 +953,69 @@
       } finally {
         typingIndicator?.remove();
         sendButton.disabled = false;
+        $('voiceBtn').disabled = false;
         sendButton.classList.remove('loading');
         sendButton.setAttribute('aria-label', 'Enviar');
+      }
+    }
+
+    let speechRecognition = null;
+    function toggleVoiceInput() {
+      const button = $('voiceBtn');
+      if (speechRecognition) {
+        speechRecognition.stop();
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('El dictado por voz no está disponible en este navegador.');
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      const originalText = $('chatInput').value.trim();
+      let finalText = '';
+      let recognitionError = '';
+      speechRecognition = recognition;
+      recognition.lang = 'es-MX';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.onstart = () => {
+        button.classList.add('recording');
+        button.setAttribute('aria-label', 'Detener dictado');
+        button.title = 'Detener dictado';
+      };
+      recognition.onresult = event => {
+        let interimText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript.trim();
+          if (event.results[i].isFinal) finalText += (finalText ? ' ' : '') + transcript;
+          else interimText += (interimText ? ' ' : '') + transcript;
+        }
+        $('chatInput').value = [originalText, finalText, interimText].filter(Boolean).join(' ');
+      };
+      recognition.onerror = event => { recognitionError = event.error; };
+      recognition.onend = () => {
+        if (speechRecognition === recognition) speechRecognition = null;
+        button.classList.remove('recording');
+        button.setAttribute('aria-label', 'Dictar mensaje');
+        button.title = 'Dictar mensaje';
+        if (finalText.trim()) {
+          sendChat([originalText, finalText].filter(Boolean).join(' ').trim());
+        } else if (recognitionError === 'not-allowed' || recognitionError === 'service-not-allowed') {
+          showToast('Permite el acceso al micrófono para dictar.');
+        } else if (recognitionError && recognitionError !== 'aborted') {
+          showToast(recognitionError === 'no-speech' ? 'No se detectó voz. Intenta de nuevo.' : 'No se pudo completar el dictado.');
+        }
+      };
+      try {
+        recognition.start();
+      } catch (error) {
+        speechRecognition = null;
+        button.classList.remove('recording');
+        button.setAttribute('aria-label', 'Dictar mensaje');
+        button.title = 'Dictar mensaje';
+        showToast(`No se pudo iniciar el dictado: ${error.message}`);
       }
     }
 
@@ -1063,6 +1142,7 @@
     $('btnPeriodWeek').addEventListener('click', () => { state.statusPeriod = 'week'; $('btnPeriodWeek').classList.add('active'); $('btnPeriodMonth').classList.remove('active'); loadStatus('week'); });
     $('btnPeriodMonth').addEventListener('click', () => { state.statusPeriod = 'month'; $('btnPeriodMonth').classList.add('active'); $('btnPeriodWeek').classList.remove('active'); loadStatus('month'); });
     $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
+    $('voiceBtn').addEventListener('click', toggleVoiceInput);
     document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt)));
     $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); startDashboardPreload(); } catch (e) { showToast(e.message); } });
     $('btnPullSettings').addEventListener('click', () => pullSettings(false));

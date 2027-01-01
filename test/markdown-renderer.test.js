@@ -46,7 +46,7 @@ test('renders a compact single-line Markdown table as a readable table', () => {
 
   assert.match(html, /<p>Resumen semanal<\/p>/);
   assert.match(html, /<table><thead><tr><th>Categoría<\/th>/);
-  assert.match(html, /<td>Dieta<\/td><td>5 registros<\/td><td>0<\/td><td>0 %<\/td>/);
-  assert.match(html, /<td>Ejercicio<\/td>/);
+  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Meta semanal">5 registros/);
+  assert.match(html, /<td data-label="Categoría">Ejercicio<\/td>/);
   assert.equal((html.match(/<tr>/g) || []).length, 3);
 });
