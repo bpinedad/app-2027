@@ -95,7 +95,7 @@ function naviTodoChatInstructions_() {
 }
 
 function naviWeeklySummaryInstructions_() {
-  return 'Al resumir el status semanal, muestra las fechas sin año y usa una tabla compacta con tres columnas: Categoría, Progreso (logrado/meta) y %. Escribe cada categoría una sola vez; combina conteo y meta en Progreso y no repitas el conteo en otra columna.';
+  return 'Al resumir el status semanal, muestra las fechas sin año. Usa una sola tabla Markdown compacta con dos columnas: Categoría y Hecho/meta. En cada fila escribe solo el nombre de la categoría y el conteo en formato actual/meta (por ejemplo, Dieta | 0/3). No incluyas porcentaje, texto explicativo ni repitas palabras como logrado o completado.';
 }
 
 function naviTodoAddItem_(cfg, listId, text) {

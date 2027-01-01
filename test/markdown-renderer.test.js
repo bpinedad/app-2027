@@ -50,3 +50,12 @@ test('renders a compact single-line Markdown table as a readable table', () => {
   assert.match(html, /<td data-label="Categoría">Ejercicio<\/td>/);
   assert.equal((html.match(/<tr>/g) || []).length, 3);
 });
+
+test('keeps a compact weekly summary as one two-column table on mobile', () => {
+  const html = renderMarkdown('| Categoría | Hecho/meta |\n|---|---|\n| Dieta | 0/3 |\n| Ejercicio | 2/5 |');
+
+  assert.match(html, /class="markdown-table-wrap summary-table"/);
+  assert.match(html, /<th>Categoría<\/th><th>Hecho\/meta<\/th>/);
+  assert.match(html, /<td data-label="Categoría">Dieta<\/td><td data-label="Hecho\/meta">0\/3<\/td>/);
+  assert.equal((html.match(/<tr>/g) || []).length, 3);
+});

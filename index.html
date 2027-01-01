@@ -138,6 +138,14 @@
       .markdown-table-wrap td { min-width: 0; padding: 7px 8px; border: 0; overflow-wrap: anywhere; font-size: .9em; }
       .markdown-table-wrap td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--muted); font-size: 10px; }
       .markdown-table-wrap td:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--border); color: var(--accent); font-weight: 700; }
+      .markdown-table-wrap.summary-table { overflow: hidden; border: 1px solid var(--border); }
+      .markdown-table-wrap.summary-table table { display: table; table-layout: fixed; }
+      .markdown-table-wrap.summary-table thead { display: table-header-group; }
+      .markdown-table-wrap.summary-table tbody { display: table-row-group; }
+      .markdown-table-wrap.summary-table tr { display: table-row; border: 0; border-radius: 0; background: transparent; }
+      .markdown-table-wrap.summary-table td { display: table-cell; }
+      .markdown-table-wrap.summary-table td::before { display: none; }
+      .markdown-table-wrap.summary-table td:first-child { grid-column: auto; border-bottom: 1px solid var(--border); color: var(--text); font-weight: 400; }
     }
     .welcome-msg .assistant-signature { margin-bottom: 2px; }
     .assistant-signature { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .035em; }
@@ -261,7 +269,7 @@
         </div>
       </div>
       <div class="quick-chips">
-        <button class="chip" data-prompt="Dame un resumen de mi semana sin año en las fechas. Usa una tabla compacta con las columnas Categoría, Progreso (logrado/meta) y %. Pon cada categoría una sola vez y no repitas el conteo.">Status</button>
+        <button class="chip" data-prompt="Dame un resumen de mi semana, con fechas sin año. Usa una sola tabla Markdown compacta con dos columnas: Categoría y Hecho/meta. En cada fila pon solo el nombre de la categoría y el conteo en formato actual/meta (por ejemplo, Dieta | 0/3). Sin porcentaje, texto explicativo ni palabras repetidas como logrado o completado.">Status</button>
         <button class="chip" data-prompt="Quiero registrar una actividad de hoy.">Register</button>
         <button class="chip" data-prompt="Dime mis tareas del día">Tasks</button>
       </div>

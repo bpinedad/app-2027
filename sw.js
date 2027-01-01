@@ -1,4 +1,4 @@
-const CACHE_NAME = 'personal-app-2027-v20';
+const CACHE_NAME = 'personal-app-2027-v21';
 const APP_SHELL = ['./', './index.html', './manifest.json', './settings-actions.js', './data-cache.js', './todo-lists.js', './markdown-renderer.js'];
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 

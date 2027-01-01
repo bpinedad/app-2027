@@ -65,7 +65,11 @@
       const cells = parseTableRow(row);
       return `<tr>${headers.map((header, index) => `<td data-label="${escapeHtml(header)}">${renderInline(cells[index] || '')}</td>`).join('')}</tr>`;
     }).join('');
-    return `<div class="markdown-table-wrap"><table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
+    const normalizedHeaders = headers.map(header => header.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+    const tableClass = normalizedHeaders.length === 2 && normalizedHeaders[0] === 'categoria' && normalizedHeaders[1] === 'hecho/meta'
+      ? 'markdown-table-wrap summary-table'
+      : 'markdown-table-wrap';
+    return `<div class="${tableClass}"><table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
   }
 
   function renderMarkdown(value) {
