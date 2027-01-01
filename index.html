@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e14" />
+  <meta name="theme-color" content="#0a100b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="2027 App" />
   <title>2027 · Personal App</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e14'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='system-ui,sans-serif' font-size='26' font-weight='700' fill='%236ee7b7'%3E27%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a100b'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23e2bf63' stroke-width='3'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='system-ui,sans-serif' font-size='22' font-weight='700' fill='%23f4f1df'%3E27%3C/text%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b0e14'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%236ee7b7' stroke-width='10'/%3E%3Ctext x='90' y='103' text-anchor='middle' font-family='system-ui,sans-serif' font-size='44' font-weight='700' fill='%23f1f5f9'%3E27%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a100b'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%23e2bf63' stroke-width='10'/%3E%3Ctext x='90' y='103' text-anchor='middle' font-family='system-ui,sans-serif' font-size='44' font-weight='700' fill='%23f4f1df'%3E27%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #0b0e14;
-      --surface: #131823;
-      --surface-2: #1b2232;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #6ee7b7;
-      --accent-soft: rgba(110, 231, 183, 0.14);
-      --accent-2: #60a5fa;
+      --bg: #0a100b;
+      --surface: #111b13;
+      --surface-2: #1a281b;
+      --border: rgba(220, 200, 140, 0.12);
+      --text: #f4f1df;
+      --muted: #9aaa94;
+      --accent: #e2bf63;
+      --accent-soft: rgba(226, 191, 99, 0.14);
+      --accent-2: #70c98b;
       --warn: #fbbf24;
       --danger: #f87171;
       --radius: 16px;
@@ -31,13 +31,10 @@
       --safe-bot: env(safe-area-inset-bottom, 0px);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    button { transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease; }
+    button { transition: transform 0.16s cubic-bezier(.2,.8,.2,1), filter 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
     button:active:not(:disabled) { transform: scale(0.95); filter: brightness(1.2); }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    @media (prefers-reduced-motion: reduce) {
-      button { transition: none; }
-    }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; overscroll-behavior: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 10% 0%, rgba(69, 112, 57, .15), transparent 38%), var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; overscroll-behavior: none; }
     body { position: fixed; inset: 0; display: flex; flex-direction: column; width: 100%; height: 100vh; height: 100dvh; max-height: 100dvh; touch-action: pan-y; }
     @media (max-width: 768px) {
       input, textarea, select { font-size: 16px !important; }
@@ -55,7 +52,7 @@
     main { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
     main.chat-mode { overflow: hidden; }
     .view { display: none; min-height: 100%; padding: 16px 16px calc(var(--nav-h) + var(--safe-bot) + 20px); }
-    .view.active { display: block; }
+    .view.active { display: block; animation: view-enter 0.24s cubic-bezier(.2,.8,.2,1) both; }
     #view-chat.active { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; padding: 12px 16px 0; }
 
     .segmented { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); padding: 4px; border-radius: 14px; margin-bottom: 16px; }
@@ -91,8 +88,18 @@
 
     .chat-messages { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
     .msg { max-width: 86%; padding: 11px 14px; border-radius: 16px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
-    .msg.user { align-self: flex-end; background: #1f3348; border: 1px solid rgba(96, 165, 250, 0.25); border-bottom-right-radius: 4px; }
-    .msg.assistant { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.message-enter { animation: message-enter 0.24s cubic-bezier(.2,.8,.2,1) both; }
+    .msg.user { align-self: flex-end; background: #1b3320; border: 1px solid rgba(112, 201, 139, 0.24); border-bottom-right-radius: 4px; }
+    .msg.assistant { align-self: flex-start; background: linear-gradient(145deg, rgba(90, 125, 59, .08), transparent 70%), var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .assistant-signature { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .035em; }
+    .navi-orb { position: relative; width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 8%, #c9ffe7 18%, #62d8a6 55%, #27825d 100%); box-shadow: 0 0 9px rgba(98,216,166,.58); }
+    .typing-indicator { display: flex; align-items: center; gap: 8px; min-width: 184px; color: var(--muted); font-size: 13px; }
+    .typing-indicator .assistant-signature { margin: 0; }
+    .typing-label { color: var(--muted); }
+    .typing-dots { display: inline-flex; align-items: center; gap: 4px; }
+    .typing-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: typing-bounce 0.9s ease-in-out infinite; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.12s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.24s; }
     .msg-badges { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
     .action-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
     .action-badge.err { background: rgba(248, 113, 113, 0.15); color: var(--danger); }
@@ -100,13 +107,21 @@
     .quick-chips { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px; overflow: hidden; padding: 6px 0 8px; }
     .quick-chips::-webkit-scrollbar { display: none; }
     .chip { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12.5px; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+    .chip:hover { color: var(--text); border-color: rgba(110,231,183,.32); background: var(--surface-2); }
     .chat-composer { flex-shrink: 0; display: flex; gap: 8px; padding: 8px 0 calc(var(--nav-h) + var(--safe-bot) + 12px); background: var(--bg); }
     .chat-composer input, .todo-add input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 14px; padding: 12px 14px; font-size: 16px; outline: none; }
-    .send-btn { border: none; background: var(--accent); color: #062119; font-weight: 700; font-size: 14px; padding: 0 18px; border-radius: 14px; cursor: pointer; }
+    .chat-composer input { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+    .chat-composer input:focus { border-color: rgba(110,231,183,.6); box-shadow: 0 0 0 3px rgba(110,231,183,.1); }
+    .send-btn { border: none; background: var(--accent); color: #0a100b; font-weight: 700; font-size: 14px; padding: 0 18px; border-radius: 14px; cursor: pointer; }
+    .send-btn:hover:not(:disabled) { box-shadow: 0 5px 18px rgba(110,231,183,.2); filter: brightness(1.05); }
+    .send-btn:disabled { cursor: wait; opacity: .82; }
+    .send-btn-content { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 54px; }
+    .send-spinner { display: none; width: 13px; height: 13px; border: 2px solid rgba(10,16,11,.28); border-top-color: #0a100b; border-radius: 50%; }
+    .send-btn.loading .send-spinner { display: inline-block; animation: spin 0.75s linear infinite; }
 
     .todo-add { display: flex; gap: 8px; margin-bottom: 14px; }
     .todo-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 8px; }
-    .todo-check { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--muted); background: transparent; color: #062119; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; font-size: 13px; font-weight: 800; }
+    .todo-check { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--muted); background: transparent; color: #0a100b; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; font-size: 13px; font-weight: 800; }
     .todo-check.done { background: var(--accent); border-color: var(--accent); }
     .todo-text { flex: 1; font-size: 15px; }
     .todo-text.done { text-decoration: line-through; color: var(--muted); }
@@ -114,12 +129,13 @@
 
     nav.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + var(--safe-bot)); padding-bottom: var(--safe-bot); background: rgba(19, 24, 35, 0.94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 30; }
     .nav-btn { flex: 1; height: 100%; border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    .nav-btn.active { color: var(--accent); }
+    .nav-btn.active { color: var(--accent); text-shadow: 0 0 16px rgba(110,231,183,.2); }
     .nav-btn svg { width: 22px; height: 22px; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(6px); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
-    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.open { display: flex; animation: backdrop-in 0.18s ease-out both; }
     .modal-sheet { width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto; background: #10151f; border: 1px solid var(--border); border-radius: 22px 22px 0 0; padding: 18px 18px calc(22px + var(--safe-bot)); }
+    .modal-backdrop.open .modal-sheet { animation: sheet-in 0.24s cubic-bezier(.2,.8,.2,1) both; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-header h2 { margin: 0; font-size: 18px; }
     .field { margin-bottom: 12px; }
@@ -131,9 +147,19 @@
     details.advanced summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 650; font-size: 14px; padding: 11px 14px; border-radius: 12px; cursor: pointer; }
-    .btn.primary { background: var(--accent); color: #062119; border-color: transparent; }
+    .btn.primary { background: var(--accent); color: #0a100b; border-color: transparent; }
     .toast { position: fixed; top: calc(var(--header-h) + var(--safe-top) + 10px); left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 12px; font-size: 13px; z-index: 60; display: none; }
-    .toast.show { display: block; }
+    .toast.show { display: block; animation: toast-in 0.2s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes view-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes message-enter { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes typing-bounce { 0%, 60%, 100% { opacity: .45; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes sheet-in { from { opacity: .7; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -6px) scale(.98); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
@@ -157,7 +183,10 @@
   <main>
     <section id="view-chat" class="view active">
       <div id="chatMessages" class="chat-messages">
-        <div class="msg assistant">Listo para 2027. Abre Settings (⚙️) para conectar tu URL de Apps Script, token y API key de Groq (ZDR).</div>
+        <div class="msg assistant">
+          <div class="assistant-signature"><span class="navi-orb" aria-hidden="true"></span><span>Navi</span></div>
+          <div class="msg-text">¡Hola! Soy Navi, tu asistente. Configura la URL de Apps Script y el token en Settings para empezar.</div>
+        </div>
       </div>
       <div class="quick-chips">
         <button class="chip" data-prompt="¿Cómo voy esta semana?">Week Status</button>
@@ -165,8 +194,10 @@
         <button class="chip" data-prompt="¿Qué pendientes tengo?">Ver pendientes</button>
       </div>
       <form id="chatForm" class="chat-composer">
-        <input id="chatInput" type="text" placeholder="Escribe un mensaje o actividad..." autocomplete="off" />
-        <button id="chatSend" class="send-btn" type="submit">Enviar</button>
+        <input id="chatInput" type="text" placeholder="Escribe a Navi o registra una actividad..." autocomplete="off" />
+        <button id="chatSend" class="send-btn" type="submit" aria-live="polite">
+          <span class="send-btn-content"><span id="chatSendLabel">Enviar</span><span class="send-spinner" aria-hidden="true"></span></span>
+        </button>
       </form>
     </section>
 
@@ -294,7 +325,7 @@
     }
 
     function safeColor(value) {
-      return /^#[0-9a-f]{3,8}$/i.test(String(value || '')) ? String(value) : '#6ee7b7';
+      return /^#[0-9a-f]{3,8}$/i.test(String(value || '')) ? String(value) : '#e2bf63';
     }
 
     function safePercent(value) {
@@ -580,7 +611,23 @@
       const box = $('chatMessages');
       const d = document.createElement('div');
       d.className = 'msg ' + role;
-      d.textContent = text;
+      if (persist) d.classList.add('message-enter');
+      if (role === 'assistant') {
+        const signature = document.createElement('div');
+        signature.className = 'assistant-signature';
+        const orb = document.createElement('span');
+        orb.className = 'navi-orb';
+        orb.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('span');
+        name.textContent = 'Navi';
+        signature.append(orb, name);
+        const content = document.createElement('div');
+        content.className = 'msg-text';
+        content.textContent = text;
+        d.append(signature, content);
+      } else {
+        d.textContent = text;
+      }
       if (actions && actions.length) {
         const bw = document.createElement('div');
         bw.className = 'msg-badges';
@@ -597,6 +644,35 @@
       if (!persist) return;
       state.chatLog.push({ role, text, actions: actions || [], ts: Date.now() });
       saveAppData();
+    }
+
+    function appendTypingIndicator() {
+      const box = $('chatMessages');
+      const indicator = document.createElement('div');
+      indicator.className = 'msg assistant typing-indicator message-enter';
+      indicator.setAttribute('role', 'status');
+      indicator.setAttribute('aria-label', 'Navi está pensando');
+
+      const signature = document.createElement('span');
+      signature.className = 'assistant-signature';
+      const orb = document.createElement('span');
+      orb.className = 'navi-orb';
+      orb.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.textContent = 'Navi';
+      signature.append(orb, name);
+      const label = document.createElement('span');
+      label.className = 'typing-label';
+      label.textContent = 'está pensando';
+      const dots = document.createElement('span');
+      dots.className = 'typing-dots';
+      dots.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
+
+      indicator.append(signature, label, dots);
+      box.appendChild(indicator);
+      box.scrollTop = box.scrollHeight;
+      return indicator;
     }
 
     function restoreChatLog() {
@@ -629,19 +705,33 @@
 
     async function sendChat(text) {
       const msg = text.trim();
-      if (!msg) return;
+      const sendButton = $('chatSend');
+      if (!msg || sendButton.disabled) return;
       appendMsg('user', msg);
       $('chatInput').value = '';
-      $('chatSend').disabled = true;
+      sendButton.disabled = true;
+      sendButton.classList.add('loading');
+      sendButton.setAttribute('aria-label', 'Navi está pensando');
+      $('chatSendLabel').textContent = 'Pensando';
+      let typingIndicator = appendTypingIndicator();
       try {
         const d = await apiPost({ action: 'chat', message: msg, history: state.chatHistory });
+        typingIndicator.remove();
+        typingIndicator = null;
         appendMsg('assistant', d.reply, d.actionsExecuted);
         state.chatHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: d.reply });
         if (state.chatHistory.length > 20) state.chatHistory = state.chatHistory.slice(-20);
       } catch (e) {
+        typingIndicator?.remove();
         setConnDot('error');
         appendMsg('assistant', '⚠️ ' + e.message);
-      } finally { $('chatSend').disabled = false; }
+      } finally {
+        typingIndicator?.remove();
+        sendButton.disabled = false;
+        sendButton.classList.remove('loading');
+        sendButton.removeAttribute('aria-label');
+        $('chatSendLabel').textContent = 'Enviar';
+      }
     }
 
     function saveLocal() {
@@ -802,7 +892,7 @@
       state.chatLog = [];
       state.chatHistory = [];
       saveAppData();
-      $('chatMessages').innerHTML = '<div class="msg assistant">Historial limpiado. Listo para 2027.</div>';
+      $('chatMessages').innerHTML = '<div class="msg assistant"><div class="assistant-signature"><span class="navi-orb" aria-hidden="true"></span><span>Navi</span></div><div class="msg-text">Historial limpiado. Navi está lista para ayudarte.</div></div>';
       showToast('Chat limpiado');
     });
 
