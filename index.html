@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Navi" />
   <title>Navi</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a100b'/%3E%3Cellipse cx='32' cy='32' rx='23' ry='10' transform='rotate(-28 32 32)' fill='none' stroke='%23e2bf63' stroke-width='1.5' opacity='.75'/%3E%3Cpath d='M13 20c-1-7 9-8 13 1l4 7-8-2c-6-1-9-2-9-6Zm38 0c1-7-9-8-13 1l-4 7 8-2c6-1 9-2 9-6ZM13 44c-1 7 9 8 13-1l4-7-8 2c-6 1-9 2-9 6Zm38 0c1 7-9 8-13-1l-4-7 8 2c6 1 9 2 9 6Z' fill='%237ddde2' fill-opacity='.68'/%3E%3Cpath d='m32 19 12 13-12 15-12-15Z' fill='%232caac3'/%3E%3Cpath d='m32 24 7 8-7 10-7-10Z' fill='%23d7ffff'/%3E%3Ccircle cx='11' cy='31' r='1.5' fill='%23e2bf63'/%3E%3Ccircle cx='53' cy='34' r='1.5' fill='%23e2bf63'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23f3ffff'/%3E%3Cstop offset='.42' stop-color='%2367e2ea'/%3E%3Cstop offset='1' stop-color='%232e6eae'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M27 27C18 11 8 14 11 22c2 5 9 8 16 10m10-5c9-16 19-13 16-5-2 5-9 8-16 10M27 37C18 53 8 50 11 42c2-5 9-8 16-10m10 5c9 16 19 13 16 5-2-5-9-8-16-10' fill='%237ddde2' fill-opacity='.58'/%3E%3Ccircle cx='32' cy='32' r='10' fill='url(%23g)'/%3E%3Ccircle cx='28.5' cy='28.5' r='2.5' fill='white' fill-opacity='.8'/%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a100b'/%3E%3Cellipse cx='90' cy='90' rx='68' ry='28' transform='rotate(-28 90 90)' fill='none' stroke='%23e2bf63' stroke-width='5' opacity='.75'/%3E%3Cpath d='M29 54c-4-21 27-24 39 3l12 21-23-6c-18-3-26-7-28-18Zm122 0c4-21-27-24-39 3l-12 21 23-6c18-3 26-7 28-18ZM29 126c-4 21 27 24 39-3l12-21-23 6c-18 3-26 7-28 18Zm122 0c4 21-27 24-39-3l-12-21 23 6c18 3 26 7 28 18Z' fill='%237ddde2' fill-opacity='.68'/%3E%3Cpath d='m90 49 36 41-36 45-36-45Z' fill='%232caac3'/%3E%3Cpath d='m90 64 21 26-21 31-21-31Z' fill='%23d7ffff'/%3E%3Ccircle cx='25' cy='88' r='4' fill='%23e2bf63'/%3E%3Ccircle cx='155' cy='96' r='4' fill='%23e2bf63'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23f3ffff'/%3E%3Cstop offset='.42' stop-color='%2367e2ea'/%3E%3Cstop offset='1' stop-color='%232e6eae'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M77 77C52 33 25 41 33 60c6 14 24 22 44 29m22-12c25-44 52-36 44-17-6 14-24 22-44 29M77 103c-25 44-52 36-44 17 6-14 24-22 44-29m22 12c25 44 52 36 44 17-6-14-24-22-44-29' fill='%237ddde2' fill-opacity='.58'/%3E%3Ccircle cx='90' cy='90' r='34' fill='url(%23g)'/%3E%3Ccircle cx='78' cy='78' r='9' fill='white' fill-opacity='.8'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0a100b;
@@ -49,9 +49,10 @@
     .status-dot.connected { background: var(--accent); box-shadow: 0 0 8px rgba(110, 231, 183, 0.6); }
     .status-dot.error { background: var(--danger); }
     h1.app-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
-    .navi-flight { position: relative; width: 34px; height: 34px; flex: 0 0 34px; }
+    .navi-flight { position: relative; display: block; width: 34px; height: 34px; flex: 0 0 34px; visibility: hidden; }
+    .navi-flight.visible { visibility: visible; }
     .navi-sprite { position: absolute; top: 9px; left: 10px; width: 14px; height: 17px; filter: drop-shadow(0 0 5px rgba(89,218,232,.62)); animation: navi-flight 3s ease-in-out infinite; }
-    .navi-core { position: absolute; inset: 4px 3px; z-index: 1; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); clip-path: polygon(50% 0, 100% 46%, 72% 100%, 25% 88%, 0 40%); }
+    .navi-core { position: absolute; inset: 4px 3px; z-index: 1; background: radial-gradient(circle at 35% 28%, #f3ffff 0 8%, #aaf5f5 20%, #48c5dc 56%, #3472ad 100%); border-radius: 50%; box-shadow: inset -2px -2px 4px rgba(26,78,142,.4), 0 0 7px rgba(91,221,237,.45); }
     .navi-wing { position: absolute; z-index: 0; width: 8px; height: 12px; background: linear-gradient(145deg, rgba(226,255,255,.9), rgba(99,207,229,.24)); border: 1px solid rgba(207,250,255,.55); border-radius: 85% 18% 78% 22%; box-shadow: 0 0 4px rgba(106,215,232,.38); }
     .navi-wing.wing-a { left: 0; top: 0; transform: rotate(-34deg); transform-origin: 100% 100%; }
     .navi-wing.wing-b { right: 0; top: 1px; transform: rotate(58deg) scale(.9); transform-origin: 0 100%; }
@@ -60,6 +61,7 @@
     .navi-spark { position: absolute; z-index: 2; top: 1px; right: 0; width: 3px; height: 3px; border-radius: 50%; background: #ffe39a; box-shadow: 0 0 5px 2px rgba(255,218,129,.65); }
     .navi-wing.wing-a, .navi-wing.wing-c { animation: fairy-wings .32s ease-in-out infinite alternate; }
     .navi-wing.wing-b, .navi-wing.wing-d { animation: fairy-wings .32s ease-in-out -.16s infinite alternate-reverse; }
+    .navi-flight-overlay { position: fixed; z-index: 100; visibility: visible !important; pointer-events: none; }
     .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; }
 
     main { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
@@ -154,7 +156,11 @@
     .nav-btn { flex: 1; height: 100%; border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .nav-btn.active { color: var(--accent); text-shadow: 0 0 16px rgba(226,191,99,.2); background: radial-gradient(ellipse at 50% 100%, rgba(226,191,99,.1), transparent 72%); }
     .nav-btn svg { width: 22px; height: 22px; }
-    .nav-btn[data-tab="chat"]:not(.active) svg { animation: navi-nav-hop 1.35s ease-in-out infinite; }
+    .nav-btn[data-tab="chat"] { position: relative; }
+    .nav-btn[data-tab="chat"] .navi-flight { visibility: visible; }
+    .nav-btn[data-tab="chat"].active .navi-flight { visibility: hidden; }
+    .nav-btn[data-tab="chat"].active::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 7px 2px rgba(226,191,99,.56); }
+    .nav-btn[data-tab="chat"].active { gap: 0; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(6px); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
     .modal-backdrop.open { display: flex; animation: backdrop-in 0.18s ease-out both; }
@@ -183,7 +189,6 @@
     @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -6px) scale(.98); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
     @keyframes navi-flight { 0%,100% { transform: translate(0, 1px); } 25% { transform: translate(8px, -5px); } 52% { transform: translate(18px, 1px); } 76% { transform: translate(8px, 7px); } }
     @keyframes fairy-wings { from { opacity: .45; scale: .72 1; } to { opacity: .9; scale: 1.15 1.2; } }
-    @keyframes navi-nav-hop { 0%,100% { transform: translateY(0); } 35% { transform: translateY(-6px); } 53% { transform: translateY(0); } 70% { transform: translateY(-2px); } }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
     }
@@ -194,7 +199,7 @@
     <div class="header-inner">
       <div class="header-title-wrap">
         <span id="connDot" class="status-dot"></span>
-        <span class="navi-flight" role="img" aria-label="Navi, hada guía">
+        <span id="headerNavi" class="navi-flight visible" role="img" aria-label="Navi, hada guía">
           <span class="navi-sprite"><i class="navi-wing wing-a"></i><i class="navi-wing wing-b"></i><i class="navi-wing wing-c"></i><i class="navi-wing wing-d"></i><i class="navi-core"></i><i class="navi-spark"></i></span>
         </span>
         <h1 id="headerTitle" class="app-title">Navi</h1>
@@ -452,12 +457,14 @@
     function renderNav() {
       const items = state.navItems.filter(n => n.enabled !== false);
       $('bottomNav').innerHTML = items.map(n => `
-        <button class="nav-btn ${n.id === state.activeTab ? 'active' : ''}" data-tab="${escapeHTML(n.id)}">
-          ${n.id === 'chat' ? ICONS.chat : ICONS[n.icon] || ICONS.default}
-          <span>${escapeHTML(n.id === 'chat' ? 'Chat' : n.label)}</span>
+        <button class="nav-btn ${n.id === state.activeTab ? 'active' : ''}" data-tab="${escapeHTML(n.id)}" aria-label="${escapeHTML(n.id === 'chat' ? 'Chat' : n.label)}">
+          ${n.id === 'chat'
+            ? `<span class="navi-flight nav-fairy" aria-hidden="true"><span class="navi-sprite"><i class="navi-wing wing-a"></i><i class="navi-wing wing-b"></i><i class="navi-wing wing-c"></i><i class="navi-wing wing-d"></i><i class="navi-core"></i><i class="navi-spark"></i></span></span>`
+            : `${ICONS[n.icon] || ICONS.default}<span>${escapeHTML(n.label)}</span>`}
         </button>
       `).join('');
       $('bottomNav').querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      $('headerNavi').classList.toggle('visible', state.activeTab === 'chat');
     }
 
     function renderTodoTabs() {
@@ -474,7 +481,54 @@
       return label;
     }
 
+    function animateNaviFlight(from, to) {
+      if (!from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const startX = from.left;
+      const startY = from.top;
+      const endX = to.left;
+      const endY = to.top;
+      const middleX = (startX + endX) / 2;
+      const middleY = Math.min(startY, endY) - 54;
+      to.element.style.visibility = 'hidden';
+      const flight = from.element.cloneNode(true);
+      flight.removeAttribute('id');
+      flight.classList.add('navi-flight-overlay');
+      flight.setAttribute('aria-hidden', 'true');
+      flight._naviTarget = to.element;
+      flight.style.left = '0';
+      flight.style.top = '0';
+      document.body.appendChild(flight);
+      const animation = flight.animate([
+        { transform: `translate3d(${startX}px, ${startY}px, 0) scale(1)` },
+        { transform: `translate3d(${middleX}px, ${middleY}px, 0) scale(1.18)` },
+        { transform: `translate3d(${endX}px, ${endY}px, 0) scale(1)` }
+      ], { duration: 760, easing: 'cubic-bezier(.22,.8,.3,1)' });
+      const finish = () => {
+        flight.remove();
+        to.element.style.visibility = '';
+      };
+      animation.onfinish = finish;
+      animation.oncancel = finish;
+    }
+
     function switchTab(tabId) {
+      if (!state.navItems.some(item => item.id === tabId && item.enabled !== false)) return;
+      document.querySelectorAll('.navi-flight-overlay').forEach(flight => {
+        flight.getAnimations().forEach(animation => animation.cancel());
+        flight.remove();
+        if (flight._naviTarget) flight._naviTarget.style.visibility = '';
+      });
+      const previousTab = state.activeTab;
+      let sourceRect = null;
+      if (previousTab !== tabId && (previousTab === 'chat' || tabId === 'chat')) {
+        const source = previousTab === 'chat'
+          ? $('headerNavi')
+          : $('bottomNav').querySelector('[data-tab="chat"] .nav-fairy');
+        if (source) {
+          const rect = source.getBoundingClientRect();
+          sourceRect = { left: rect.left, top: rect.top, element: source };
+        }
+      }
       state.activeTab = tabId;
       document.querySelector('main')?.classList.toggle('chat-mode', tabId === 'chat');
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -483,6 +537,15 @@
       const item = state.navItems.find(n => n.id === tabId);
       if (item) $('headerTitle').textContent = tabId === 'chat' ? 'Navi' : item.title || item.label;
       renderNav();
+      if (sourceRect) {
+        const target = tabId === 'chat'
+          ? $('headerNavi')
+          : $('bottomNav').querySelector('[data-tab="chat"] .nav-fairy');
+        if (target) {
+          const rect = target.getBoundingClientRect();
+          animateNaviFlight(sourceRect, { left: rect.left, top: rect.top, element: target });
+        }
+      }
       if (tabId === 'status' && state.conn.url && state.conn.token) loadStatus();
       if (tabId === 'todos' && state.conn.url && state.conn.token) loadTodos();
     }
