@@ -31,6 +31,12 @@
       --safe-bot: env(safe-area-inset-bottom, 0px);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    button { transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease; }
+    button:active:not(:disabled) { transform: scale(0.95); filter: brightness(1.2); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; overscroll-behavior: none; }
     body { position: fixed; inset: 0; display: flex; flex-direction: column; width: 100%; height: 100vh; height: 100dvh; max-height: 100dvh; touch-action: pan-y; }
     @media (max-width: 768px) {
@@ -203,6 +209,9 @@
         <input id="cfgToken" type="password" placeholder="APP_TOKEN" />
       </div>
       <div id="localSaveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;">URL y token se guardan en este dispositivo.</div>
+      <div id="iosStorageHint" class="card" hidden style="padding:11px 13px; margin-bottom:12px; font-size:12.5px; color:var(--warn); border-color:rgba(251,191,36,0.28); background:rgba(251,191,36,0.08);">
+        En iPhone, Safari y la app abierta desde el icono de inicio pueden guardar datos por separado. Introduce la URL y el token desde Configuración dentro de esta app.
+      </div>
       <div class="btn-row" style="margin-bottom:12px;">
         <button id="btnTestConn" class="btn" type="button">Probar conexión</button>
         <button id="btnPullSettings" class="btn" type="button">Cargar esquema</button>
@@ -297,6 +306,10 @@
     }
 
     const $ = id => document.getElementById(id);
+    function updateStorageHint() {
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      $('iosStorageHint').hidden = !standalone || (!!state.conn.url && !!state.conn.token);
+    }
     function showToast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
     function setConnDot(s) { $('connDot').className = 'status-dot' + (s ? ' ' + s : ''); }
 
@@ -546,6 +559,7 @@
       $('localSaveStatus').textContent = saved
         ? 'URL y token guardados en este dispositivo.'
         : 'No se pudieron guardar. Comprueba los permisos de almacenamiento del navegador.';
+      updateStorageHint();
       return saved;
     }
 
@@ -575,6 +589,7 @@
     $('settingsBtn').addEventListener('click', () => {
       $('cfgUrl').value = state.conn.url;
       $('cfgToken').value = state.conn.token;
+      updateStorageHint();
       $('settingsModal').classList.add('open');
       if (state.conn.url && state.conn.token) pullSettings(true);
     });
@@ -634,6 +649,7 @@
     renderNav();
     renderTodoTabs();
     restoreChatLog();
+    updateStorageHint();
     document.querySelector('main')?.classList.toggle('chat-mode', state.activeTab === 'chat');
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     if (state.conn.url && state.conn.token) pullSettings(true);
