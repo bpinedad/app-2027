@@ -405,6 +405,40 @@ test('Spreadsheet follow-ups reuse prior intent and recognize tab names', () => 
   assert.ok(tabTools.some(tool => tool.function.name === 'sheets_values_update'));
 });
 
+test('A short answer to a file clarification retains spreadsheet tools', () => {
+  const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
+  scriptValues.set('AI_API_KEY', 'private-groq-key');
+  const originalRequest = 'Agrega una fila de la semana faltante al sheets, sin meter datos.';
+  aiResponses.push({
+    status: 200,
+    payload: { choices: [{ message: { role: 'assistant', content: 'Voy a revisar ese archivo.' } }] }
+  });
+
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chat',
+        message: 'Habits 2027',
+        history: [
+          { role: 'user', content: originalRequest },
+          { role: 'assistant', content: '¿Cuál es el nombre del archivo cuya pestaña quieres revisar?' },
+          { role: 'user', content: 'Habits 2027' }
+        ],
+        token: 'local-test-token'
+      })
+    }
+  });
+  const envelope = JSON.parse(response.text);
+  assert.equal(envelope.ok, true, envelope.error);
+
+  const groqCall = calls.find(call =>
+    call.url === 'https://api.groq.com/openai/v1/chat/completions');
+  const payload = JSON.parse(groqCall.options.payload);
+  assert.equal(payload.tool_choice, 'auto');
+  assert.ok(payload.tools.some(tool => tool.function.name === 'drive_read'));
+  assert.ok(payload.tools.some(tool => tool.function.name === 'sheets_values_update'));
+});
+
 test('Groq automatically continues through more than three tool calls', () => {
   const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
   scriptValues.set('AI_API_KEY', 'private-groq-key');

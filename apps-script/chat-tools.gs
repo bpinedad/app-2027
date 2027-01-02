@@ -147,7 +147,17 @@ function naviChatResolveIntentMessage_(message, history) {
   if (naviChatSelectTools_(message).length) return message;
   var continuation = /\b(continua|continue|sigue|prosigue)\b/.test(text);
   var followUp = /\b(checa|checar|revisa|revisar|busca|buscar|mira|mirar|encuentra|encontrar|identifica|identificar|verifica|verificar|consulta|consultar)\b/.test(text);
-  if (!continuation && !followUp) return message;
+  var shortAnswer = String(message || '').trim().length <= 160;
+  var lastAssistantMessage = '';
+  for (var j = history.length - 1; j >= 0; j--) {
+    if (history[j] && history[j].role === 'assistant' && typeof history[j].content === 'string') {
+      lastAssistantMessage = history[j].content.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      break;
+    }
+  }
+  var clarificationAnswer = shortAnswer && /\?/.test(lastAssistantMessage) &&
+    /\b(archivo|documento|spreadsheet|sheet|hoja|tab|pestana|nombre|cual|indica|refieres)\b/.test(lastAssistantMessage);
+  if (!continuation && !followUp && !clarificationAnswer) return message;
 
   for (var i = history.length - 1; i >= 0; i--) {
     var item = history[i];
