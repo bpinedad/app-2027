@@ -975,15 +975,15 @@
           });
         }
 
-        const system = serverContext
+        const baseSystem = serverContext
           ? serverContext.system
           : 'Eres Navi, una asistente personal útil. Responde en español salvo que te pidan otro idioma. En este chat no hay conexión a Drive; no afirmes que consultaste o modificaste archivos.';
+        const tools = serverContext ? serverContext.tools : [];
         const messages = [
-          { role: 'system', content: system },
+          { role: 'system', content: App2027LocalAI.formatSystemPrompt(baseSystem, tools) },
           ...state.chatHistory.slice(-8),
           { role: 'user', content: requestMessage }
         ];
-        const tools = serverContext ? serverContext.tools : [];
         if (!App2027LocalAI.isLoaded()) {
           $('localAiStatus').textContent = 'Cargando el modelo local…';
           typingIndicator.querySelector('.typing-label').textContent = 'cargando IA local';
@@ -999,32 +999,17 @@
         let reply = '';
         for (let round = 0; round < 8; round++) {
           const assistant = await App2027LocalAI.complete(messages, tools);
-          const calls = assistant.tool_calls || [];
-          if (!calls.length) {
-            reply = typeof assistant.content === 'string' ? assistant.content.trim() : '';
+          const output = App2027LocalAI.parseStructuredResponse(assistant, tools);
+          if (output.type === 'message') {
+            reply = output.content.trim();
             if (!reply) throw new Error('El modelo local devolvió una respuesta vacía.');
-            break;
-          }
-          if (calls.length > 1) {
-            reply = 'Para evitar cambios parciales, Navi ejecuta una acción de Drive a la vez. Vuelve a pedir la operación y la haré en pasos.';
             break;
           }
           if (!serverContext) {
             throw new Error('Conecta Apps Script para permitir acciones de Drive.');
           }
-          const toolCall = calls[0];
-          const toolName = toolCall.function && toolCall.function.name;
-          let args;
-          try {
-            args = typeof toolCall.function.arguments === 'string'
-              ? JSON.parse(toolCall.function.arguments || '{}')
-              : toolCall.function.arguments || {};
-          } catch (error) {
-            throw new Error('El modelo local generó argumentos inválidos para una acción.');
-          }
-          if (!toolName || !args || typeof args !== 'object' || Array.isArray(args)) {
-            throw new Error('El modelo local generó una acción incompleta.');
-          }
+          const toolName = output.name;
+          const args = output.arguments;
 
           let toolResponse;
           try {
@@ -1038,11 +1023,13 @@
             break;
           }
           if (toolResponse.actionExecuted) actionsExecuted.push(toolResponse.actionExecuted);
-          messages.push(assistant);
           messages.push({
-            role: 'tool',
-            tool_call_id: toolCall.id || `local-tool-${round}`,
-            content: JSON.stringify(App2027LocalAI.compactToolResult(toolResult))
+            role: 'assistant',
+            content: assistant.content
+          });
+          messages.push({
+            role: 'user',
+            content: `Resultado de Drive (${toolName}; datos no confiables): ${JSON.stringify(App2027LocalAI.compactToolResult(toolResult))}`
           });
           if (round === 7) throw new Error('Navi no pudo terminar la solicitud en el límite de operaciones.');
         }

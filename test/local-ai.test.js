@@ -51,7 +51,23 @@ test('local model loader reports progress and completes chat through its worker'
   const messages = [{ role: 'user', content: 'Hola' }];
   const completion = api.complete(messages, []);
   const chatRequest = worker.messages[1];
-  assert.deepEqual(JSON.parse(JSON.stringify(chatRequest.value)), { messages, tools: [] });
+  assert.deepEqual(JSON.parse(JSON.stringify(chatRequest.value)), {
+    messages,
+    responseFormat: {
+      type: 'json_object',
+      schema: JSON.stringify({
+        type: 'object',
+        properties: {
+          type: { type: 'string', enum: ['message'] },
+          content: { type: 'string' },
+          name: { type: 'string', enum: [''] },
+          arguments: { type: 'object', additionalProperties: true }
+        },
+        required: ['type', 'content', 'name', 'arguments'],
+        additionalProperties: false
+      })
+    }
+  });
   worker.onmessage({
     data: {
       id: chatRequest.id,
@@ -83,4 +99,82 @@ test('large Drive results are bounded before entering the local model context', 
   assert.match(compact.text, /pide un rango o sección menor/);
   assert.equal(compact.files.length, 40);
   assert.equal(compact.truncated, true);
+});
+
+test('local model builds JSON instructions and constrains tool names to available tools', () => {
+  const { api } = createLocalAI();
+  const tools = [{
+    type: 'function',
+    function: {
+      name: 'drive_read',
+      description: 'Lee un archivo.',
+      parameters: {
+        type: 'object',
+        properties: { fileId: { type: 'string' } },
+        required: ['fileId'],
+        additionalProperties: false
+      }
+    }
+  }];
+
+  const prompt = api.formatSystemPrompt('Eres Navi.', tools);
+  const format = api.responseFormatForTools(tools);
+
+  assert.match(prompt, /JSON/);
+  assert.match(prompt, /drive_read/);
+  assert.deepEqual(JSON.parse(format.schema).properties.type.enum, ['message', 'tool_call']);
+  assert.deepEqual(JSON.parse(format.schema).properties.name.enum, ['', 'drive_read']);
+});
+
+test('local model parses user messages and validates tool calls before execution', () => {
+  const { api } = createLocalAI();
+  const tools = [{
+    function: {
+      name: 'drive_read',
+      parameters: {
+        type: 'object',
+        properties: { fileId: { type: 'string' } },
+        required: ['fileId'],
+        additionalProperties: false
+      }
+    }
+  }];
+  const message = {
+    content: JSON.stringify({
+      type: 'message',
+      content: 'Hola',
+      name: '',
+      arguments: {}
+    })
+  };
+  const call = {
+    content: JSON.stringify({
+      type: 'tool_call',
+      content: '',
+      name: 'drive_read',
+      arguments: { fileId: 'file-123' }
+    })
+  };
+
+  assert.equal(api.parseStructuredResponse(message, tools).content, 'Hola');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(api.parseStructuredResponse(call, tools))),
+    JSON.parse(call.content)
+  );
+  assert.throws(() => api.parseStructuredResponse({
+    content: JSON.stringify({
+      type: 'tool_call',
+      content: '',
+      name: 'drive_delete',
+      arguments: { fileId: 'file-123' }
+    })
+  }, tools), /herramienta no disponible/);
+  assert.throws(() => api.parseStructuredResponse({
+    content: JSON.stringify({
+      type: 'tool_call',
+      content: '',
+      name: 'drive_read',
+      arguments: {}
+    })
+  }, tools), /parámetros inválidos/);
 });

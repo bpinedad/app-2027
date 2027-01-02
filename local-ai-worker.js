@@ -41,10 +41,7 @@ self.onmessage = async event => {
       temperature: 0.2,
       max_tokens: 1024
     };
-    if (Array.isArray(value.tools) && value.tools.length) {
-      payload.tools = value.tools;
-      payload.tool_choice = 'auto';
-    }
+    payload.response_format = value.responseFormat;
     const response = await engine.chat.completions.create(payload);
     const message = response && response.choices && response.choices[0] &&
       response.choices[0].message;
