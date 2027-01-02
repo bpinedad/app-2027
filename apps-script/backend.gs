@@ -1,4 +1,5 @@
 var NAVI_PROPERTIES_ = {
+  apiKey: 'AI_API_KEY',
   appToken: 'APP_TOKEN',
   config: 'APP_CONFIG_JSON',
   driveRoot: 'NAVI_DRIVE_ROOT_ID',
@@ -50,10 +51,8 @@ function naviDispatch_(body) {
       var todo = naviTodoAction_(naviGetConfig_(), action, body);
       if (todo.handled) return todo.data;
       throw new Error('Acción de tareas no reconocida.');
-    case 'chatcontext':
-      return naviBuildChatContext_(body);
-    case 'chattool':
-      return naviExecuteChatTool_(body);
+    case 'chat':
+      return naviHandleChat_(body);
     case 'chatpending':
       return naviCheckPendingConfirmation_();
     case 'chatconfirmation':
@@ -97,14 +96,17 @@ function naviGetConfig_() {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new Error('APP_CONFIG_JSON debe contener un objeto JSON.');
   }
+  config.ai = config.ai && typeof config.ai === 'object' && !Array.isArray(config.ai)
+    ? config.ai
+    : {};
   var changed = false;
-  if (config.ai && typeof config.ai === 'object') {
-    ['providerUrl', 'model'].forEach(function (key) {
-      if (Object.prototype.hasOwnProperty.call(config.ai, key)) {
-        delete config.ai[key];
-        changed = true;
-      }
-    });
+  if (Object.prototype.hasOwnProperty.call(config.ai, 'providerUrl')) {
+    delete config.ai.providerUrl;
+    changed = true;
+  }
+  if (!config.ai.model) {
+    config.ai.model = 'openai/gpt-oss-120b';
+    changed = true;
   }
   if (changed) properties.setProperty(NAVI_PROPERTIES_.config, JSON.stringify(config));
   return config;
@@ -113,6 +115,7 @@ function naviGetConfig_() {
 function naviDefaultConfig_() {
   return {
     ai: {
+      model: 'openai/gpt-oss-120b',
       systemInstructions: 'Eres Navi, una asistente personal útil. Responde en español salvo que te pidan otro idioma.'
     },
     navigation: [
@@ -125,10 +128,9 @@ function naviDefaultConfig_() {
 }
 
 function naviGetSettings_() {
-  var properties = PropertiesService.getScriptProperties();
-  if (properties.getProperty('AI_API_KEY')) properties.deleteProperty('AI_API_KEY');
   return {
-    config: naviGetConfig_()
+    config: naviGetConfig_(),
+    hasApiKey: !!PropertiesService.getScriptProperties().getProperty(NAVI_PROPERTIES_.apiKey)
   };
 }
 
@@ -140,11 +142,12 @@ function naviSaveSettings_(body) {
     throw new Error('La configuración debe ser un objeto JSON.');
   }
   config.ai = config.ai && typeof config.ai === 'object' ? config.ai : {};
+  delete config.ai.providerUrl;
   if (body.systemInstructions !== undefined) {
     config.ai.systemInstructions = String(body.systemInstructions);
   }
-  delete config.ai.providerUrl;
-  delete config.ai.model;
+  if (body.aiModel !== undefined) config.ai.model = String(body.aiModel).trim();
+  if (!config.ai.model) config.ai.model = 'openai/gpt-oss-120b';
   properties.setProperty(NAVI_PROPERTIES_.config, JSON.stringify(config));
   return naviGetSettings_();
 }

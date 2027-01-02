@@ -18,6 +18,7 @@ function createBackendRuntime() {
     outside: { id: 'outside', name: 'Private', mimeType: 'application/vnd.google-apps.document', parents: ['outsideFolder'] }
   };
   const calls = [];
+  const aiResponses = [];
   const props = values => ({
     getProperty: key => values.get(key) || null,
     setProperty: (key, value) => { values.set(key, String(value)); return this; },
@@ -32,6 +33,16 @@ function createBackendRuntime() {
     UrlFetchApp: {
       fetch(url, options) {
         calls.push({ url, options });
+        if (url === 'https://api.groq.com/openai/v1/chat/completions') {
+          const aiResponse = aiResponses.shift() || {
+            status: 200,
+            payload: { choices: [{ message: { role: 'assistant', content: 'Respuesta de prueba.' } }] }
+          };
+          return {
+            getResponseCode: () => aiResponse.status,
+            getContentText: () => JSON.stringify(aiResponse.payload)
+          };
+        }
         if (url.startsWith('https://www.googleapis.com/v1/documents/doc')) {
           return {
             getResponseCode: () => 200,
@@ -87,7 +98,7 @@ function createBackendRuntime() {
     const source = fs.readFileSync(path.join(__dirname, '../apps-script', file), 'utf8');
     vm.runInNewContext(source, context, { filename: file });
   }
-  return { context, files, calls, scriptValues, userValues };
+  return { context, files, calls, scriptValues, userValues, aiResponses };
 }
 
 test('Apps Script endpoint authenticates requests before dispatching actions', () => {
@@ -183,59 +194,35 @@ test('chat tool catalog supports generic Docs and Sheets API request bodies', ()
   assert.ok(byName.drive_move);
 });
 
-test('settings remove legacy Groq credentials and provider configuration', () => {
+test('settings keep the Groq key server-side and remove custom provider URLs', () => {
   const { context, scriptValues, calls } = createBackendRuntime();
-  scriptValues.set('AI_API_KEY', 'old-secret');
+  scriptValues.set('AI_API_KEY', 'private-groq-key');
   scriptValues.set('APP_CONFIG_JSON', JSON.stringify({
     ai: {
       providerUrl: 'https://api.groq.com/openai/v1/chat/completions',
-      model: 'openai/gpt-oss-20b',
+      model: 'openai/gpt-oss-120b',
       systemInstructions: 'Responde en español.'
     }
   }));
 
   const settings = context.naviGetSettings_();
 
-  assert.equal(scriptValues.has('AI_API_KEY'), false);
+  assert.equal(scriptValues.get('AI_API_KEY'), 'private-groq-key');
   assert.deepEqual(JSON.parse(JSON.stringify(settings.config.ai)), {
+    model: 'openai/gpt-oss-120b',
     systemInstructions: 'Responde en español.'
   });
-  assert.equal(settings.hasApiKey, undefined);
+  assert.equal(settings.hasApiKey, true);
+  assert.equal(JSON.stringify(settings).includes('private-groq-key'), false);
   assert.equal(calls.length, 0);
 });
 
-test('chat context returns the local system prompt and Drive tools without calling an AI API', () => {
+test('Groq tool execution allows only catalogued Drive operations', () => {
   const { context, calls } = createBackendRuntime();
-  const response = context.doPost({
-    postData: {
-      contents: JSON.stringify({
-        action: 'chatContext',
-        period: 'week',
-        token: 'local-test-token'
-      })
-    }
+  const result = context.naviExecuteChatTool_({
+    toolName: 'drive_read',
+    args: { fileId: 'doc' }
   });
-  const result = JSON.parse(response.text).data;
-
-  assert.match(result.system, /asistente personal útil/);
-  assert.ok(result.tools.some(tool =>
-    tool.function.name === 'docs_batch_update'));
-  assert.equal(calls.length, 0);
-});
-
-test('chat tool endpoint executes only catalogued Drive operations', () => {
-  const { context, calls } = createBackendRuntime();
-  const response = context.doPost({
-    postData: {
-      contents: JSON.stringify({
-        action: 'chatTool',
-        toolName: 'drive_read',
-        args: { fileId: 'doc' },
-        token: 'local-test-token'
-      })
-    }
-  });
-  const result = JSON.parse(response.text).data;
 
   assert.equal(result.result.text, 'Plan de la semana');
   assert.deepEqual(JSON.parse(JSON.stringify(result.actionExecuted)), {
@@ -247,6 +234,138 @@ test('chat tool endpoint executes only catalogued Drive operations', () => {
     toolName: 'arbitrary_call',
     args: {}
   }), /no permitida/);
+});
+
+test('Groq chat sends only relevant tools and a bounded recent history', () => {
+  const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
+  scriptValues.set('AI_API_KEY', 'private-groq-key');
+  aiResponses.push({
+    status: 200,
+    payload: { choices: [{ message: { role: 'assistant', content: 'Listo.' } }] }
+  });
+
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chat',
+        message: 'Actualiza el Excel de gastos en Drive.',
+        history: Array.from({ length: 10 }, (_, index) => ({
+          role: index % 2 ? 'assistant' : 'user',
+          content: 'mensaje-' + index + ' x'.repeat(2000)
+        })),
+        token: 'local-test-token'
+      })
+    }
+  });
+  const envelope = JSON.parse(response.text);
+  assert.equal(envelope.ok, true, envelope.error);
+  const result = envelope.data;
+  const groqCall = calls.find(call =>
+    call.url === 'https://api.groq.com/openai/v1/chat/completions');
+  const payload = JSON.parse(groqCall.options.payload);
+  const toolNames = payload.tools.map(tool => tool.function.name);
+
+  assert.equal(result.reply, 'Listo.');
+  assert.equal(payload.model, 'openai/gpt-oss-120b');
+  assert.equal(payload.max_tokens, 512);
+  assert.equal(payload.messages.length, 6);
+  assert.deepEqual(toolNames, [
+    'drive_list',
+    'drive_read',
+    'sheets_batch_update',
+    'sheets_values_update'
+  ]);
+  assert.equal(groqCall.options.headers.Authorization, 'Bearer private-groq-key');
+  assert.equal(groqCall.options.payload.includes('private-groq-key'), false);
+});
+
+test('Groq chat reports missing server-side API key without exposing secrets', () => {
+  const { context } = createBackendRuntime();
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chat',
+        message: 'Hola',
+        token: 'local-test-token'
+      })
+    }
+  });
+
+  assert.match(JSON.parse(response.text).error, /AI_API_KEY/);
+});
+
+test('Groq chat executes one selected tool and returns its action summary', () => {
+  const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
+  scriptValues.set('AI_API_KEY', 'private-groq-key');
+  context.naviExecuteChatTool_ = ({ toolName, args }) => ({
+    result: { text: 'Rango actualizado.' },
+    actionExecuted: { ok: true, summary: toolName + ':' + args.range }
+  });
+  aiResponses.push(
+    {
+      status: 200,
+      payload: {
+        choices: [{
+          message: {
+            role: 'assistant',
+            tool_calls: [{
+              id: 'call-1',
+              type: 'function',
+              function: {
+                name: 'sheets_values_update',
+                arguments: JSON.stringify({
+                  spreadsheetId: 'sheet-1',
+                  range: 'Hoja1!A1',
+                  values: [['Listo']]
+                })
+              }
+            }]
+          }
+        }]
+      }
+    },
+    {
+      status: 200,
+      payload: { choices: [{ message: { role: 'assistant', content: 'Actualicé la hoja.' } }] }
+    }
+  );
+
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chat',
+        message: 'Actualiza el Excel de gastos en Drive.',
+        token: 'local-test-token'
+      })
+    }
+  });
+  const envelope = JSON.parse(response.text);
+  assert.equal(envelope.ok, true, envelope.error);
+  assert.equal(envelope.data.reply, 'Actualicé la hoja.');
+  assert.deepEqual(JSON.parse(JSON.stringify(envelope.data.actionsExecuted)), [{
+    ok: true,
+    summary: 'sheets_values_update:Hoja1!A1'
+  }]);
+  const groqCalls = calls.filter(call =>
+    call.url === 'https://api.groq.com/openai/v1/chat/completions');
+  const followUp = JSON.parse(groqCalls[1].options.payload);
+  assert.equal(followUp.messages.some(message => message.role === 'tool'), true);
+});
+
+test('Groq tool routing omits write tools when only listing tasks', () => {
+  const { context } = createBackendRuntime();
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(context.naviChatSelectTools_('Dime mis tareas de hoy'))),
+    []
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(
+      context.naviChatSelectTools_('Agrega una tarea personal: llamar a casa')
+        .map(tool => tool.function.name)
+    )),
+    ['todo_add']
+  );
 });
 
 test('weekly status uses Monday-to-Sunday date ranges and counts one point per category/day', () => {

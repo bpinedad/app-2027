@@ -1,14 +1,12 @@
 # Navi Apps Script backend
 
-This directory contains the Google Apps Script Web App backend for the Navi PWA. It provides task/status context and executes authorized Google Drive tools as the deploying Google account, restricted to the configured `2027` folder. Chat inference runs locally in the PWA with WebLLM; this backend does not call an AI provider.
+This directory contains the Google Apps Script Web App backend for the Navi PWA. It provides task/status context, calls Groq for chat, and executes authorized Google Drive tools as the deploying Google account, restricted to the configured `2027` folder. The Groq API key stays in Apps Script Script Properties and is never sent to the PWA.
 
-The mobile model does not use WebLLM's native function-calling API or grammar-constrained output. The PWA prompts it for one structured JSON tool call at a time, validates it against the available tool catalog, and the backend independently enforces its allowlist.
-
-Navi uses Llama 3.2 1B with a 2048-token context to reduce WebGPU memory use on iPhone. When switching down from Hermes 3 3B, the old cached model is removed to free storage. WebLLM caches the active model's downloaded weights for later launches, but iOS releases the in-memory WebGPU engine when it closes the PWA, so the engine must initialize again on the next launch.
+Chat requests are optimized to include only relevant Drive tools and task/status data, at most four short history messages, bounded tool results, and a 512-token completion limit. Multi-step Drive work still makes multiple Groq requests and remains subject to Groq's model and rate limits.
 
 ## Capabilities
 
-- PWA actions: `ping`, `getSettings`, `saveSettings`, `status`, `logHabit`, `todos`, `chatContext`, `chatTool`, `chatPending`, and `chatConfirmation`.
+- PWA actions: `ping`, `getSettings`, `saveSettings`, `status`, `logHabit`, `todos`, and `chat`.
 - Chat tools to search/read files, create Docs/Sheets/folders, move files within `2027`, edit Docs with native Docs API batch requests, edit Sheets with native Sheets API batch requests or A1 values, and list/create/update Drive comments.
 - Delete-to-trash, comment deletion, and sharing are held until the user enters the exact confirmation `CONFIRMO`; `CANCELAR` discards the pending operation.
 - `naviInitializeWorkspace()` creates or reuses the `Navi 2027 Data`, `Navi Work Tasks`, and `Navi Personal Tasks` files in the configured folder, then saves their IDs in the script's `APP_CONFIG_JSON`.
@@ -61,8 +59,9 @@ In Apps Script, open **Project Settings → Script Properties** and add:
 | --- | --- |
 | `APP_TOKEN` | A private random token; generate locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `NAVI_DRIVE_ROOT_ID` | The folder ID copied from the `2027` folder URL |
+| `AI_API_KEY` | Your Groq API key |
 
-Do not put either value in source code or commit them. Run `naviInitializeWorkspace()` from the Apps Script editor. Review the requested permissions and authorize them. It creates the data workbook and task Docs inside `2027` if matching files do not already exist; existing matching files are reused.
+Do not put these values in source code or the PWA, and never commit them. The default model is `openai/gpt-oss-120b`; the model can be changed in the advanced app config under `ai.model`. Run `naviInitializeWorkspace()` from the Apps Script editor. Review the requested permissions and authorize them. It creates the data workbook and task Docs inside `2027` if matching files do not already exist; existing matching files are reused.
 
 The manifest requests broad Drive, Docs, and Sheets OAuth scopes. Google does not offer an OAuth scope limited to one folder. The backend enforces the `2027` root for every Drive, Docs, and Sheets file operation, and refuses moves outside that folder. Keep the Web App's `APP_TOKEN` private. Destructive or sharing actions still require in-chat confirmation.
 
@@ -73,9 +72,9 @@ In Navi **Settings**, enter:
 - **Apps Script URL**: the `/exec` Web App URL from `clasp deployments`.
 - **Personal security token**: the `APP_TOKEN` script property.
 
-Choose **Test connection**, then **Save and sync**. In Navi Settings, choose **Descargar / cargar IA local** or send a chat message to initialize the local model. The first use downloads the pinned WebLLM engine and model weights; the download is large, so use Wi-Fi and ensure sufficient free storage. WebGPU and an Internet connection are required for that download. Chat inference runs in the browser and chat text is not sent to Apps Script or an AI API. The backend receives only `CONFIRMO`/`CANCELAR` responses, context requests, and the arguments/results needed for Drive tools; those actions require an Internet connection.
+Choose **Test connection**, then **Save and sync**. Verify Navi Settings reports that Groq is configured. Chat text, recent conversation history, and only the tool schemas needed for the request are sent from Apps Script to Groq. Keep the Groq key private; replace it by updating the `AI_API_KEY` Script Property. Groq free-tier use is subject to its current per-model token and request limits.
 
-When the updated backend reads its settings, it removes the legacy `AI_API_KEY` Script Property and drops saved provider/model fields from `APP_CONFIG_JSON`.
+The backend uses the fixed Groq chat-completions endpoint and removes any legacy custom provider URL from `APP_CONFIG_JSON`.
 
 ## Weekly data format
 
