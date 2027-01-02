@@ -422,7 +422,8 @@ test('A short answer to a file clarification retains spreadsheet tools', () => {
         history: [
           { role: 'user', content: originalRequest },
           { role: 'assistant', content: '¿Cuál es el nombre del archivo cuya pestaña quieres revisar?' },
-          { role: 'user', content: 'Habits 2027' }
+          { role: 'user', content: 'Habits 2027' },
+          { role: 'assistant', content: 'Groq: Tool choice is none, but model called a tool' }
         ],
         token: 'local-test-token'
       })

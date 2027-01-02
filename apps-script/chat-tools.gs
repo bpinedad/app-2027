@@ -149,9 +149,11 @@ function naviChatResolveIntentMessage_(message, history) {
   var followUp = /\b(checa|checar|revisa|revisar|busca|buscar|mira|mirar|encuentra|encontrar|identifica|identificar|verifica|verificar|consulta|consultar)\b/.test(text);
   var shortAnswer = String(message || '').trim().length <= 160;
   var lastAssistantMessage = '';
-  for (var j = history.length - 1; j >= 0; j--) {
+  for (var j = history.length - 1; j >= Math.max(0, history.length - 6); j--) {
     if (history[j] && history[j].role === 'assistant' && typeof history[j].content === 'string') {
-      lastAssistantMessage = history[j].content.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      var assistantText = history[j].content.trim();
+      if (/^(?:⚠️\s*)?(?:Groq:|Groq devolvió|Navi detuvo|La respuesta no terminó)/i.test(assistantText)) continue;
+      lastAssistantMessage = assistantText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       break;
     }
   }
