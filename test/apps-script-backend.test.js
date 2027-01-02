@@ -7,8 +7,7 @@ const vm = require('node:vm');
 function createBackendRuntime() {
   const scriptValues = new Map([
     ['NAVI_DRIVE_ROOT_ID', 'root'],
-    ['APP_TOKEN', 'local-test-token'],
-    ['AI_API_KEY', 'mock-ai-key']
+    ['APP_TOKEN', 'local-test-token']
   ]);
   const userValues = new Map();
   const files = {
@@ -19,7 +18,6 @@ function createBackendRuntime() {
     outside: { id: 'outside', name: 'Private', mimeType: 'application/vnd.google-apps.document', parents: ['outsideFolder'] }
   };
   const calls = [];
-  let aiRequestCount = 0;
   const props = values => ({
     getProperty: key => values.get(key) || null,
     setProperty: (key, value) => { values.set(key, String(value)); return this; },
@@ -34,23 +32,6 @@ function createBackendRuntime() {
     UrlFetchApp: {
       fetch(url, options) {
         calls.push({ url, options });
-        if (url.startsWith('https://api.groq.com/')) {
-          aiRequestCount++;
-          const payload = aiRequestCount === 1
-            ? { choices: [{ message: {
-              role: 'assistant',
-              tool_calls: [{
-                id: 'call-read',
-                type: 'function',
-                function: { name: 'drive_read', arguments: '{"fileId":"doc"}' }
-              }]
-            } }] }
-            : { choices: [{ message: { role: 'assistant', content: 'Leí el documento.' } }] };
-          return {
-            getResponseCode: () => 200,
-            getContentText: () => JSON.stringify(payload)
-          };
-        }
         if (url.startsWith('https://www.googleapis.com/v1/documents/doc')) {
           return {
             getResponseCode: () => 200,
@@ -149,6 +130,22 @@ test('deleting a Drive file requires exact confirmation and moves it to trash', 
   assert.equal(userValues.size, 0);
 });
 
+test('pending action status does not require sending the chat message to Apps Script', () => {
+  const { context, userValues } = createBackendRuntime();
+  context.naviDriveDelete_('doc');
+
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({ action: 'chatPending', token: 'local-test-token' })
+    }
+  });
+  const status = JSON.parse(response.text).data;
+
+  assert.equal(status.handled, true);
+  assert.match(status.reply, /Escribe CONFIRMO/);
+  assert.equal(userValues.size, 1);
+});
+
 test('deleting a task through chat requires confirmation', () => {
   const { context, userValues } = createBackendRuntime();
   let deleted = false;
@@ -186,19 +183,70 @@ test('chat tool catalog supports generic Docs and Sheets API request bodies', ()
   assert.ok(byName.drive_move);
 });
 
-test('chat executes a Drive tool through the AI function-calling loop', () => {
-  const { context, calls } = createBackendRuntime();
-  const result = context.naviHandleChat_({
-    message: 'Lee mi plan en Google Drive.',
-    history: []
-  });
+test('settings remove legacy Groq credentials and provider configuration', () => {
+  const { context, scriptValues, calls } = createBackendRuntime();
+  scriptValues.set('AI_API_KEY', 'old-secret');
+  scriptValues.set('APP_CONFIG_JSON', JSON.stringify({
+    ai: {
+      providerUrl: 'https://api.groq.com/openai/v1/chat/completions',
+      model: 'openai/gpt-oss-20b',
+      systemInstructions: 'Responde en español.'
+    }
+  }));
 
-  assert.equal(result.reply, 'Leí el documento.');
-  assert.deepEqual(Array.from(result.actionsExecuted, action => action.summary), ['Archivo leído']);
-  const aiRequests = calls.filter(call => call.url.startsWith('https://api.groq.com/'));
-  assert.equal(aiRequests.length, 2);
-  assert.ok(JSON.parse(aiRequests[0].options.payload).tools.some(tool =>
+  const settings = context.naviGetSettings_();
+
+  assert.equal(scriptValues.has('AI_API_KEY'), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(settings.config.ai)), {
+    systemInstructions: 'Responde en español.'
+  });
+  assert.equal(settings.hasApiKey, undefined);
+  assert.equal(calls.length, 0);
+});
+
+test('chat context returns the local system prompt and Drive tools without calling an AI API', () => {
+  const { context, calls } = createBackendRuntime();
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chatContext',
+        period: 'week',
+        token: 'local-test-token'
+      })
+    }
+  });
+  const result = JSON.parse(response.text).data;
+
+  assert.match(result.system, /asistente personal útil/);
+  assert.ok(result.tools.some(tool =>
     tool.function.name === 'docs_batch_update'));
+  assert.equal(calls.length, 0);
+});
+
+test('chat tool endpoint executes only catalogued Drive operations', () => {
+  const { context, calls } = createBackendRuntime();
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chatTool',
+        toolName: 'drive_read',
+        args: { fileId: 'doc' },
+        token: 'local-test-token'
+      })
+    }
+  });
+  const result = JSON.parse(response.text).data;
+
+  assert.equal(result.result.text, 'Plan de la semana');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.actionExecuted)), {
+    ok: true,
+    summary: 'Archivo leído'
+  });
+  assert.ok(calls.every(call => call.url.startsWith('https://www.googleapis.com/')));
+  assert.throws(() => context.naviExecuteChatTool_({
+    toolName: 'arbitrary_call',
+    args: {}
+  }), /no permitida/);
 });
 
 test('weekly status uses Monday-to-Sunday date ranges and counts one point per category/day', () => {

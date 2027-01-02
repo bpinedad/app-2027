@@ -1,10 +1,10 @@
 # Navi Apps Script backend
 
-This directory now contains a complete Google Apps Script Web App backend for the Navi PWA. The Web App uses the configured OpenAI-compatible chat endpoint (Groq by default), calls Google APIs as the deploying Google account, and keeps Drive operations inside the configured `2027` folder.
+This directory contains the Google Apps Script Web App backend for the Navi PWA. It provides task/status context and executes authorized Google Drive tools as the deploying Google account, restricted to the configured `2027` folder. Chat inference runs locally in the PWA with WebLLM; this backend does not call an AI provider.
 
 ## Capabilities
 
-- PWA actions: `ping`, `getSettings`, `saveSettings`, `status`, `logHabit`, `todos`, and `chat`.
+- PWA actions: `ping`, `getSettings`, `saveSettings`, `status`, `logHabit`, `todos`, `chatContext`, `chatTool`, `chatPending`, and `chatConfirmation`.
 - Chat tools to search/read files, create Docs/Sheets/folders, move files within `2027`, edit Docs with native Docs API batch requests, edit Sheets with native Sheets API batch requests or A1 values, and list/create/update Drive comments.
 - Delete-to-trash, comment deletion, and sharing are held until the user enters the exact confirmation `CONFIRMO`; `CANCELAR` discards the pending operation.
 - `naviInitializeWorkspace()` creates or reuses the `Navi 2027 Data`, `Navi Work Tasks`, and `Navi Personal Tasks` files in the configured folder, then saves their IDs in the script's `APP_CONFIG_JSON`.
@@ -68,10 +68,10 @@ In Navi **Settings**, enter:
 
 - **Apps Script URL**: the `/exec` Web App URL from `clasp deployments`.
 - **Personal security token**: the `APP_TOKEN` script property.
-- **Groq API key** (or another compatible provider's key).
-- Endpoint/model if using a provider other than the defaults.
 
-Choose **Test connection**, then **Save and sync**. The API key is saved in Script Properties, not in `APP_CONFIG_JSON`. The script executes as the deploying account; requests from the PWA are authenticated by `APP_TOKEN`.
+Choose **Test connection**, then **Save and sync**. In Navi Settings, choose **Descargar / cargar IA local** or send a chat message to initialize the local model. The first use downloads the pinned WebLLM engine and model weights; the download is large, so use Wi-Fi and ensure sufficient free storage. WebGPU and an Internet connection are required for that download. Chat inference runs in the browser and chat text is not sent to Apps Script or an AI API. The backend receives only `CONFIRMO`/`CANCELAR` responses, context requests, and the arguments/results needed for Drive tools; those actions require an Internet connection.
+
+When the updated backend reads its settings, it removes the legacy `AI_API_KEY` Script Property and drops saved provider/model fields from `APP_CONFIG_JSON`.
 
 ## Weekly data format
 
@@ -92,4 +92,4 @@ In the repository's **Settings → Secrets and variables → Actions**, configur
 - Variable `SCRIPT_ID`: the Apps Script project ID.
 - Variable `SCRIPT_DEPLOYMENT_ID`: the Web App deployment ID created for Navi.
 
-The workflow does not run until those values are configured and the workflow is on `main`. It redeploys only after tests pass. Script Properties such as `APP_TOKEN`, `NAVI_DRIVE_ROOT_ID`, and `AI_API_KEY` remain in Apps Script and are not overwritten by source updates.
+The workflow does not run until those values are configured and the workflow is on `main`. It redeploys only after tests pass. Script Properties such as `APP_TOKEN` and `NAVI_DRIVE_ROOT_ID` remain in Apps Script and are not overwritten by source updates.

@@ -265,7 +265,7 @@
       <div id="chatMessages" class="chat-messages">
         <div class="msg assistant welcome-msg">
           <div class="assistant-signature"><span class="navi-orb" aria-hidden="true"></span><span>Navi</span></div>
-          <div class="msg-text">¡Hey! Soy Navi. Conecta Apps Script en Configuración para empezar.</div>
+          <div class="msg-text">¡Hey! Soy Navi. Carga la IA local desde Configuración; conecta Apps Script para usar Drive y tus listas.</div>
         </div>
       </div>
       <div class="quick-chips">
@@ -331,16 +331,12 @@
         <button id="btnPullSettings" class="btn" type="button">Cargar esquema</button>
       </div>
       <div class="field">
-        <label>API Key Groq (ZDR) / OpenAI-compatible <span id="apiKeyStatus" class="muted"></span></label>
-        <input id="cfgApiKey" type="password" placeholder="gsk_... (vacío = conservar actual)" />
-      </div>
-      <div class="field">
-        <label>Endpoint IA</label>
-        <input id="cfgAiUrl" type="url" placeholder="https://api.groq.com/openai/v1/chat/completions" />
-      </div>
-      <div class="field">
-        <label>Modelo</label>
-        <input id="cfgAiModel" type="text" placeholder="llama-3.3-70b-versatile" />
+        <label>IA local en este dispositivo</label>
+        <div class="card muted" style="padding:11px 13px; margin-bottom:8px; font-size:12.5px;">
+          Navi ejecuta el modelo en el navegador y no envía el chat a un proveedor de IA. La primera descarga es grande; hazla por Wi-Fi y asegúrate de tener espacio libre. Se requiere WebGPU. Apps Script sigue siendo necesario para leer y modificar Drive.
+        </div>
+        <button id="btnLoadLocalAI" class="btn" type="button">Descargar / cargar IA local</button>
+        <div id="localAiStatus" class="muted" aria-live="polite" style="margin-top:8px;">El modelo aún no está cargado.</div>
       </div>
       <div class="field">
         <label>Instrucciones para el modelo</label>
@@ -369,6 +365,7 @@
   <script src="./data-cache.js"></script>
   <script src="./todo-lists.js"></script>
   <script src="./markdown-renderer.js"></script>
+  <script src="./local-ai.js"></script>
   <script>
     const ICONS = {
       chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1m9.2 9.2 2.1 2.1m0-13.4-2.1 2.1m-9.2 9.2-2.1 2.1"/></svg>',
@@ -501,7 +498,7 @@
       state.modelStatus = status;
       document.querySelectorAll('.navi-flight').forEach(fairy => fairy.classList.toggle('model-error', status === 'error'));
       $('headerNavi').setAttribute('aria-label', status === 'error'
-        ? 'Navi, error de conexión con el modelo'
+        ? 'Navi, error de IA local'
         : status === 'connected' ? 'Navi, modelo conectado' : 'Navi, hada guía');
     }
     function flashButton(button) {
@@ -947,17 +944,123 @@
       sendButton.setAttribute('aria-label', 'Navi está pensando');
       let typingIndicator = appendTypingIndicator();
       try {
-        const d = await apiPost({ action: 'chat', message: requestMessage, history: state.chatHistory });
+        if (!App2027LocalAI.isSupported()) {
+          throw new Error('Este navegador no ofrece WebGPU; Navi no puede ejecutar IA local aquí.');
+        }
+        let serverContext = null;
+        if (state.conn.url && state.conn.token) {
+          const answer = requestMessage.trim().toUpperCase();
+          const confirmation = await apiPost(
+            answer === 'CONFIRMO' || answer === 'CANCELAR'
+              ? { action: 'chatConfirmation', message: answer }
+              : { action: 'chatPending' }
+          );
+          if (confirmation.handled) {
+            typingIndicator.remove();
+            typingIndicator = null;
+            appendMsg('assistant', confirmation.reply, confirmation.actionsExecuted || []);
+            state.chatHistory.push(
+              { role: 'user', content: requestMessage },
+              { role: 'assistant', content: confirmation.reply }
+            );
+            if (state.chatHistory.length > 20) state.chatHistory = state.chatHistory.slice(-20);
+            if (confirmation.actionsExecuted && confirmation.actionsExecuted.some(action => action.ok)) {
+              startDashboardPreload(true);
+            }
+            return;
+          }
+          serverContext = await apiPost({
+            action: 'chatContext',
+            period: /mes|mensual|month/i.test(requestMessage) ? 'month' : 'week'
+          });
+        }
+
+        const system = serverContext
+          ? serverContext.system
+          : 'Eres Navi, una asistente personal útil. Responde en español salvo que te pidan otro idioma. En este chat no hay conexión a Drive; no afirmes que consultaste o modificaste archivos.';
+        const messages = [
+          { role: 'system', content: system },
+          ...state.chatHistory.slice(-8),
+          { role: 'user', content: requestMessage }
+        ];
+        const tools = serverContext ? serverContext.tools : [];
+        if (!App2027LocalAI.isLoaded()) {
+          $('localAiStatus').textContent = 'Cargando el modelo local…';
+          typingIndicator.querySelector('.typing-label').textContent = 'cargando IA local';
+        }
+        await App2027LocalAI.load(progress => {
+          $('localAiStatus').textContent = progress;
+          if (typingIndicator) typingIndicator.querySelector('.typing-label').textContent = progress;
+        });
+        $('localAiStatus').textContent = 'Modelo local listo en este dispositivo.';
+        setModelStatus('connected');
+
+        const actionsExecuted = [];
+        let reply = '';
+        for (let round = 0; round < 8; round++) {
+          const assistant = await App2027LocalAI.complete(messages, tools);
+          const calls = assistant.tool_calls || [];
+          if (!calls.length) {
+            reply = typeof assistant.content === 'string' ? assistant.content.trim() : '';
+            if (!reply) throw new Error('El modelo local devolvió una respuesta vacía.');
+            break;
+          }
+          if (calls.length > 1) {
+            reply = 'Para evitar cambios parciales, Navi ejecuta una acción de Drive a la vez. Vuelve a pedir la operación y la haré en pasos.';
+            break;
+          }
+          if (!serverContext) {
+            throw new Error('Conecta Apps Script para permitir acciones de Drive.');
+          }
+          const toolCall = calls[0];
+          const toolName = toolCall.function && toolCall.function.name;
+          let args;
+          try {
+            args = typeof toolCall.function.arguments === 'string'
+              ? JSON.parse(toolCall.function.arguments || '{}')
+              : toolCall.function.arguments || {};
+          } catch (error) {
+            throw new Error('El modelo local generó argumentos inválidos para una acción.');
+          }
+          if (!toolName || !args || typeof args !== 'object' || Array.isArray(args)) {
+            throw new Error('El modelo local generó una acción incompleta.');
+          }
+
+          let toolResponse;
+          try {
+            toolResponse = await apiPost({ action: 'chatTool', toolName, args });
+          } catch (error) {
+            throw new Error(`No se pudo ejecutar ${toolName}: ${error.message}`);
+          }
+          const toolResult = toolResponse.result;
+          if (toolResult && toolResult.confirmationRequired) {
+            reply = toolResult.reply;
+            break;
+          }
+          if (toolResponse.actionExecuted) actionsExecuted.push(toolResponse.actionExecuted);
+          messages.push(assistant);
+          messages.push({
+            role: 'tool',
+            tool_call_id: toolCall.id || `local-tool-${round}`,
+            content: JSON.stringify(App2027LocalAI.compactToolResult(toolResult))
+          });
+          if (round === 7) throw new Error('Navi no pudo terminar la solicitud en el límite de operaciones.');
+        }
         typingIndicator.remove();
         typingIndicator = null;
-        setModelStatus('connected');
-        appendMsg('assistant', d.reply, d.actionsExecuted);
-        state.chatHistory.push({ role: 'user', content: requestMessage }, { role: 'assistant', content: d.reply });
+        appendMsg('assistant', reply, actionsExecuted);
+        state.chatHistory.push({ role: 'user', content: requestMessage }, { role: 'assistant', content: reply });
         if (state.chatHistory.length > 20) state.chatHistory = state.chatHistory.slice(-20);
-        if (d.actionsExecuted && d.actionsExecuted.some(action => action.ok)) startDashboardPreload(true);
+        if (actionsExecuted.some(action => action.ok)) startDashboardPreload(true);
       } catch (e) {
         typingIndicator?.remove();
-        setModelStatus('error');
+        if (App2027LocalAI.isLoaded()) {
+          $('localAiStatus').textContent = 'Modelo local listo; la solicitud no se completó.';
+          setModelStatus('connected');
+        } else {
+          $('localAiStatus').textContent = e.message;
+          setModelStatus('error');
+        }
         appendMsg('assistant', '⚠️ ' + e.message);
       } finally {
         typingIndicator?.remove();
@@ -1104,8 +1207,6 @@
         renderTodoTabs();
       }
       $('cfgInstructions').value = (cfg.ai && cfg.ai.systemInstructions) || '';
-      $('cfgAiUrl').value = (cfg.ai && cfg.ai.providerUrl) || '';
-      $('cfgAiModel').value = (cfg.ai && cfg.ai.model) || '';
       $('cfgRawJson').value = JSON.stringify(cfg, null, 2);
     }
 
@@ -1117,7 +1218,6 @@
           try {
             const s = await apiPost({ action: 'getSettings' });
             applyConfig(s.config);
-            $('apiKeyStatus').textContent = s.hasApiKey ? `(guardada: ${s.apiKeyPreview})` : '(sin configurar)';
             if (!silent) showToast('Esquema cargado ✓');
           } catch (e) { if (!silent) showToast(e.message); }
         }
@@ -1153,6 +1253,17 @@
     $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
     $('voiceBtn').addEventListener('click', toggleVoiceInput);
     document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt, ch.dataset.context || '')));
+    $('btnLoadLocalAI').addEventListener('click', async () => {
+      try {
+        $('localAiStatus').textContent = 'Preparando el modelo local…';
+        await App2027LocalAI.load(progress => { $('localAiStatus').textContent = progress; });
+        $('localAiStatus').textContent = 'Modelo local listo en este dispositivo.';
+        setModelStatus('connected');
+      } catch (error) {
+        $('localAiStatus').textContent = error.message;
+        setModelStatus('error');
+      }
+    });
     $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); startDashboardPreload(); } catch (e) { showToast(e.message); } });
     $('btnPullSettings').addEventListener('click', () => pullSettings(false));
     $('btnSaveLocal').addEventListener('click', async () => {
@@ -1172,13 +1283,9 @@
         const res = await apiPost({
           action: 'saveSettings',
           config: rawCfg,
-          systemInstructions: $('cfgInstructions').value,
-          aiProviderUrl: $('cfgAiUrl').value,
-          aiModel: $('cfgAiModel').value,
-          apiKey: $('cfgApiKey').value.trim()
+          systemInstructions: $('cfgInstructions').value
         });
         applyConfig(res.config);
-        $('cfgApiKey').value = '';
         showToast('Esquema guardado y sincronizado ✓');
         $('settingsModal').classList.remove('open');
         startDashboardPreload(true);

@@ -421,6 +421,24 @@ function naviHandlePendingConfirmation_(message) {
   };
 }
 
+function naviCheckPendingConfirmation_() {
+  var properties = PropertiesService.getUserProperties();
+  var raw = properties.getProperty(NAVI_PROPERTIES_.pendingAction);
+  if (!raw) return { handled: false };
+  var pending = JSON.parse(raw);
+  if (Date.now() - Number(pending.createdAt) > 10 * 60 * 1000) {
+    properties.deleteProperty(NAVI_PROPERTIES_.pendingAction);
+    return {
+      handled: true,
+      reply: 'La confirmación venció. Vuelve a pedir la acción si aún la necesitas.'
+    };
+  }
+  return {
+    handled: true,
+    reply: 'Hay una acción pendiente de confirmación. Escribe CONFIRMO para ejecutarla o CANCELAR para detenerla.'
+  };
+}
+
 function naviExecuteConfirmedDriveAction_(pending) {
   var args = pending.args || {};
   if (pending.operation === 'todo_delete') {

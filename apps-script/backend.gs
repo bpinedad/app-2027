@@ -1,6 +1,5 @@
 var NAVI_PROPERTIES_ = {
   appToken: 'APP_TOKEN',
-  apiKey: 'AI_API_KEY',
   config: 'APP_CONFIG_JSON',
   driveRoot: 'NAVI_DRIVE_ROOT_ID',
   pendingAction: 'NAVI_PENDING_DRIVE_ACTION'
@@ -51,8 +50,14 @@ function naviDispatch_(body) {
       var todo = naviTodoAction_(naviGetConfig_(), action, body);
       if (todo.handled) return todo.data;
       throw new Error('Acción de tareas no reconocida.');
-    case 'chat':
-      return naviHandleChat_(body);
+    case 'chatcontext':
+      return naviBuildChatContext_(body);
+    case 'chattool':
+      return naviExecuteChatTool_(body);
+    case 'chatpending':
+      return naviCheckPendingConfirmation_();
+    case 'chatconfirmation':
+      return naviHandlePendingConfirmation_(body.message);
     default:
       throw new Error('Acción no reconocida.');
   }
@@ -85,20 +90,29 @@ function naviErrorMessage_(error) {
 }
 
 function naviGetConfig_() {
-  var raw = PropertiesService.getScriptProperties().getProperty(NAVI_PROPERTIES_.config);
+  var properties = PropertiesService.getScriptProperties();
+  var raw = properties.getProperty(NAVI_PROPERTIES_.config);
   if (!raw) return naviDefaultConfig_();
   var config = JSON.parse(raw);
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new Error('APP_CONFIG_JSON debe contener un objeto JSON.');
   }
+  var changed = false;
+  if (config.ai && typeof config.ai === 'object') {
+    ['providerUrl', 'model'].forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(config.ai, key)) {
+        delete config.ai[key];
+        changed = true;
+      }
+    });
+  }
+  if (changed) properties.setProperty(NAVI_PROPERTIES_.config, JSON.stringify(config));
   return config;
 }
 
 function naviDefaultConfig_() {
   return {
     ai: {
-      providerUrl: 'https://api.groq.com/openai/v1/chat/completions',
-      model: 'llama-3.3-70b-versatile',
       systemInstructions: 'Eres Navi, una asistente personal útil. Responde en español salvo que te pidan otro idioma.'
     },
     navigation: [
@@ -112,11 +126,9 @@ function naviDefaultConfig_() {
 
 function naviGetSettings_() {
   var properties = PropertiesService.getScriptProperties();
-  var apiKey = properties.getProperty(NAVI_PROPERTIES_.apiKey) || '';
+  if (properties.getProperty('AI_API_KEY')) properties.deleteProperty('AI_API_KEY');
   return {
-    config: naviGetConfig_(),
-    hasApiKey: !!apiKey,
-    apiKeyPreview: apiKey ? '••••' + apiKey.slice(-4) : ''
+    config: naviGetConfig_()
   };
 }
 
@@ -131,24 +143,10 @@ function naviSaveSettings_(body) {
   if (body.systemInstructions !== undefined) {
     config.ai.systemInstructions = String(body.systemInstructions);
   }
-  if (body.aiProviderUrl !== undefined) {
-    config.ai.providerUrl = naviValidateAiUrl_(body.aiProviderUrl);
-  }
-  if (body.aiModel !== undefined) config.ai.model = String(body.aiModel).trim();
+  delete config.ai.providerUrl;
+  delete config.ai.model;
   properties.setProperty(NAVI_PROPERTIES_.config, JSON.stringify(config));
-  if (String(body.apiKey || '').trim()) {
-    properties.setProperty(NAVI_PROPERTIES_.apiKey, String(body.apiKey).trim());
-  }
   return naviGetSettings_();
-}
-
-function naviValidateAiUrl_(value) {
-  var url = String(value || '').trim();
-  if (!url) return '';
-  if (!/^https:\/\/[^/]+\/.+/.test(url)) {
-    throw new Error('El endpoint de IA debe ser una URL HTTPS completa.');
-  }
-  return url;
 }
 
 function naviInitializeWorkspace() {
