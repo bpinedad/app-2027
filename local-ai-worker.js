@@ -1,5 +1,5 @@
-const MODEL_ID = 'Llama-3.2-1B-Instruct-q4f16_1-MLC';
-const PREVIOUS_MODEL_ID = 'Hermes-3-Llama-3.2-3B-q4f16_1-MLC';
+const MODEL_ID = 'Hermes-3-Llama-3.2-3B-q4f16_1-MLC';
+const CONTEXT_WINDOW_SIZE = 2048;
 const WEBLLM_URL = 'https://esm.run/@mlc-ai/web-llm@0.2.89';
 let engine = null;
 
@@ -8,13 +8,7 @@ async function loadEngine(requestId) {
   if (!navigator.gpu) {
     throw new Error('WebGPU no está disponible en este navegador.');
   }
-  const { CreateMLCEngine, deleteModelAllInfoInCache } = await import(WEBLLM_URL);
-  self.postMessage({
-    id: requestId,
-    type: 'progress',
-    text: 'Liberando espacio del intento anterior…'
-  });
-  await deleteModelAllInfoInCache(PREVIOUS_MODEL_ID);
+  const { CreateMLCEngine } = await import(WEBLLM_URL);
   engine = await CreateMLCEngine(MODEL_ID, {
     initProgressCallback(progress) {
       self.postMessage({
@@ -23,7 +17,7 @@ async function loadEngine(requestId) {
         text: progress && progress.text ? progress.text : 'Descargando el modelo local…'
       });
     }
-  });
+  }, { context_window_size: CONTEXT_WINDOW_SIZE });
 }
 
 self.onmessage = async event => {

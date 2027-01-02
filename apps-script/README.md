@@ -4,6 +4,8 @@ This directory contains the Google Apps Script Web App backend for the Navi PWA.
 
 The mobile model does not use WebLLM's native function-calling API or grammar-constrained output. The PWA prompts it for one structured JSON tool call at a time, validates it against the available tool catalog, and the backend independently enforces its allowlist.
 
+Navi uses Hermes 3 (Llama 3.2 3B, Q4F16) with a 2048-token context to reduce WebGPU memory use. WebLLM caches the downloaded weights for later launches, but iOS releases the in-memory WebGPU engine when it closes the PWA, so the engine must initialize again on the next launch.
+
 ## Capabilities
 
 - PWA actions: `ping`, `getSettings`, `saveSettings`, `status`, `logHabit`, `todos`, `chatContext`, `chatTool`, `chatPending`, and `chatConfirmation`.
