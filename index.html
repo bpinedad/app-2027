@@ -333,8 +333,11 @@
       <div class="field">
         <label>IA de Navi</label>
         <div class="card muted" style="padding:11px 13px; margin-bottom:8px; font-size:12.5px;">
-          Navi usa Groq a través de Apps Script. La clave se guarda solo en las propiedades del proyecto Apps Script; no la pegues en esta app.
+          Navi usa Groq a través de Apps Script. Puedes configurar la clave aquí: se envía por HTTPS y se guarda en Apps Script, nunca en el almacenamiento local de esta app.
         </div>
+        <label for="groqApiKey">Clave API de Groq</label>
+        <input id="groqApiKey" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Pega aquí tu clave de Groq" />
+        <button id="btnSaveGroqKey" class="btn" type="button" style="margin-top:8px;">Guardar clave en Apps Script</button>
         <div id="aiProviderStatus" class="muted" aria-live="polite" style="margin-top:8px;">Conecta Apps Script para verificar Groq.</div>
       </div>
       <div class="field">
@@ -1160,6 +1163,30 @@
     $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
     $('voiceBtn').addEventListener('click', toggleVoiceInput);
     document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => sendChat(ch.dataset.prompt, ch.dataset.context || '')));
+    $('btnSaveGroqKey').addEventListener('click', async () => {
+      const button = $('btnSaveGroqKey');
+      const input = $('groqApiKey');
+      const apiKey = input.value.trim();
+      if (!apiKey) {
+        $('aiProviderStatus').textContent = 'Pega tu clave de Groq para guardarla.';
+        input.focus();
+        return;
+      }
+      button.disabled = true;
+      $('aiProviderStatus').textContent = 'Guardando la clave en Apps Script…';
+      try {
+        const result = await apiPost({ action: 'saveGroqKey', apiKey });
+        input.value = '';
+        $('aiProviderStatus').textContent = result.hasApiKey
+          ? 'Clave guardada en Apps Script. Groq está listo.'
+          : 'No se pudo verificar la clave guardada.';
+        if (result.hasApiKey) showToast('Clave de Groq guardada ✓');
+      } catch (error) {
+        $('aiProviderStatus').textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
     $('btnTestConn').addEventListener('click', async () => { await saveLocal(); try { await apiPost({ action: 'ping' }); showToast('Conexión exitosa ✓'); startDashboardPreload(); } catch (e) { showToast(e.message); } });
     $('btnPullSettings').addEventListener('click', () => pullSettings(false));
     $('btnSaveLocal').addEventListener('click', async () => {

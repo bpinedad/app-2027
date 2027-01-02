@@ -1,12 +1,12 @@
 # Navi Apps Script backend
 
-This directory contains the Google Apps Script Web App backend for the Navi PWA. It provides task/status context, calls Groq for chat, and executes authorized Google Drive tools as the deploying Google account, restricted to the configured `2027` folder. The Groq API key stays in Apps Script Script Properties and is never sent to the PWA.
+This directory contains the Google Apps Script Web App backend for the Navi PWA. It calls Groq for chat and executes authorized Google Drive tools as the deploying Google account, restricted to the configured `2027` folder. The Groq key is submitted once over HTTPS and stored in Apps Script Script Properties; the backend never returns the key to the PWA.
 
 Chat requests are optimized to include only relevant Drive tools and task/status data, at most four short history messages, bounded tool results, and a 512-token completion limit. Multi-step Drive work still makes multiple Groq requests and remains subject to Groq's model and rate limits.
 
 ## Capabilities
 
-- PWA actions: `ping`, `getSettings`, `saveSettings`, `status`, `logHabit`, `todos`, and `chat`.
+- PWA actions: `ping`, `getSettings`, `saveSettings`, `saveGroqKey`, `status`, `logHabit`, `todos`, and `chat`.
 - Chat tools to search/read files, create Docs/Sheets/folders, move files within `2027`, edit Docs with native Docs API batch requests, edit Sheets with native Sheets API batch requests or A1 values, and list/create/update Drive comments.
 - Delete-to-trash, comment deletion, and sharing are held until the user enters the exact confirmation `CONFIRMO`; `CANCELAR` discards the pending operation.
 - `naviInitializeWorkspace()` creates or reuses the `Navi 2027 Data`, `Navi Work Tasks`, and `Navi Personal Tasks` files in the configured folder, then saves their IDs in the script's `APP_CONFIG_JSON`.
@@ -61,7 +61,7 @@ In Apps Script, open **Project Settings → Script Properties** and add:
 | `NAVI_DRIVE_ROOT_ID` | The folder ID copied from the `2027` folder URL |
 | `AI_API_KEY` | Your Groq API key |
 
-Do not put these values in source code or the PWA, and never commit them. The default model is `openai/gpt-oss-120b`; the model can be changed in the advanced app config under `ai.model`. Run `naviInitializeWorkspace()` from the Apps Script editor. Review the requested permissions and authorize them. It creates the data workbook and task Docs inside `2027` if matching files do not already exist; existing matching files are reused.
+Do not put these values in source code or commit them. You can set or replace `AI_API_KEY` in Script Properties, or enter it under **Navi Settings → Clave API de Groq**; Navi sends it over HTTPS and the backend stores it only in Script Properties. The default model is `openai/gpt-oss-120b`; the model can be changed in the advanced app config under `ai.model`. Run `naviInitializeWorkspace()` from the Apps Script editor. Review the requested permissions and authorize them. It creates the data workbook and task Docs inside `2027` if matching files do not already exist; existing matching files are reused.
 
 The manifest requests broad Drive, Docs, and Sheets OAuth scopes. Google does not offer an OAuth scope limited to one folder. The backend enforces the `2027` root for every Drive, Docs, and Sheets file operation, and refuses moves outside that folder. Keep the Web App's `APP_TOKEN` private. Destructive or sharing actions still require in-chat confirmation.
 
@@ -72,7 +72,7 @@ In Navi **Settings**, enter:
 - **Apps Script URL**: the `/exec` Web App URL from `clasp deployments`.
 - **Personal security token**: the `APP_TOKEN` script property.
 
-Choose **Test connection**, then **Save and sync**. Verify Navi Settings reports that Groq is configured. Chat text, recent conversation history, and only the tool schemas needed for the request are sent from Apps Script to Groq. Keep the Groq key private; replace it by updating the `AI_API_KEY` Script Property. Groq free-tier use is subject to its current per-model token and request limits.
+Choose **Test connection**, then **Save and sync**. In Navi Settings, enter your Groq key and choose **Guardar clave en Apps Script**; verify the success message before chatting. Chat text, recent conversation history, and only the tool schemas needed for the request are sent from Apps Script to Groq. Keep the Groq key private; replace it through the same settings field or Script Properties. Groq free-tier use is subject to its current per-model token and request limits.
 
 The backend uses the fixed Groq chat-completions endpoint and removes any legacy custom provider URL from `APP_CONFIG_JSON`.
 

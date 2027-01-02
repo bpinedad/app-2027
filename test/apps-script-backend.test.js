@@ -217,6 +217,37 @@ test('settings keep the Groq key server-side and remove custom provider URLs', (
   assert.equal(calls.length, 0);
 });
 
+test('Groq key setup stores the key server-side and returns only its configured status', () => {
+  const { context, scriptValues } = createBackendRuntime();
+  const key = 'local-fixture-groq-key-not-real';
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'saveGroqKey',
+        apiKey: key,
+        token: 'local-test-token'
+      })
+    }
+  });
+  const envelope = JSON.parse(response.text);
+
+  assert.equal(envelope.ok, true, envelope.error);
+  assert.deepEqual(envelope.data, { hasApiKey: true });
+  assert.equal(scriptValues.get('AI_API_KEY'), key);
+  assert.equal(response.text.includes(key), false);
+
+  const unauthorized = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'saveGroqKey',
+        apiKey: 'unauthorized-fixture-key-not-real'
+      })
+    }
+  });
+  assert.equal(JSON.parse(unauthorized.text).ok, false);
+  assert.equal(scriptValues.get('AI_API_KEY'), key);
+});
+
 test('Groq tool execution allows only catalogued Drive operations', () => {
   const { context, calls } = createBackendRuntime();
   const result = context.naviExecuteChatTool_({

@@ -39,6 +39,8 @@ function naviDispatch_(body) {
       return naviGetSettings_();
     case 'savesettings':
       return naviSaveSettings_(body);
+    case 'savegroqkey':
+      return naviSaveGroqKey_(body);
     case 'status':
       return naviGetStatus_(body.period || 'week');
     case 'loghabit':
@@ -132,6 +134,15 @@ function naviGetSettings_() {
     config: naviGetConfig_(),
     hasApiKey: !!PropertiesService.getScriptProperties().getProperty(NAVI_PROPERTIES_.apiKey)
   };
+}
+
+function naviSaveGroqKey_(body) {
+  var apiKey = String(body.apiKey || '').trim();
+  if (apiKey.length < 20 || apiKey.length > 512 || /[\r\n]/.test(apiKey)) {
+    throw new Error('La clave de Groq no parece válida.');
+  }
+  PropertiesService.getScriptProperties().setProperty(NAVI_PROPERTIES_.apiKey, apiKey);
+  return { hasApiKey: true };
 }
 
 function naviSaveSettings_(body) {
