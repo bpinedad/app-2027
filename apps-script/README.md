@@ -2,7 +2,7 @@
 
 This directory contains the Google Apps Script Web App backend for the Navi PWA. It calls Groq for chat and executes authorized Google Drive tools as the deploying Google account, restricted to the configured `2027` folder. The Groq key is submitted once over HTTPS and stored in Apps Script Script Properties; the backend never returns the key to the PWA.
 
-Chat requests are optimized to include only relevant Drive tools and task/status data, at most four short history messages, bounded tool results, and a 512-token completion limit. Multi-step Drive work still makes multiple Groq requests and remains subject to Groq's model and rate limits.
+Chat requests are optimized to include only relevant Drive tools and task/status data, at most four short history messages, bounded tool results, and 512 output tokens per completion. Navi can automatically perform up to eight sequential tool actions and continue truncated replies, with a ten-turn and 4.5-minute ceiling. When Groq returns HTTP 429, Navi waits for the provider's retry delay (up to 30 seconds) and retries twice. These safeguards reduce interruptions but cannot bypass Groq's model or rate limits.
 
 ## Capabilities
 

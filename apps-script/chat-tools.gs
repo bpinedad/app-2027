@@ -31,7 +31,17 @@ function naviHandleChat_(body) {
   messages.push({ role: 'user', content: userMessage });
 
   var actionsExecuted = [];
-  for (var round = 0; round < 4; round++) {
+  var maxToolCalls = 8;
+  var maxModelTurns = 10;
+  var toolCallsExecuted = 0;
+  var deadline = Date.now() + 270000;
+  for (var round = 0; round < maxModelTurns; round++) {
+    if (Date.now() >= deadline) {
+      return {
+        reply: 'Navi detuvo la continuación automática antes del límite de ejecución. Revisa las acciones realizadas antes de volver a intentarlo.',
+        actionsExecuted: actionsExecuted
+      };
+    }
     var payload = {
       model: model,
       messages: messages,
@@ -42,13 +52,36 @@ function naviHandleChat_(body) {
       payload.tools = availableTools;
       payload.tool_choice = 'auto';
     }
-    var response = naviCallGroq_(apiKey, payload);
-    var assistant = response.choices && response.choices[0] && response.choices[0].message;
+    var response;
+    try {
+      response = naviCallGroq_(apiKey, payload, deadline);
+    } catch (error) {
+      if (actionsExecuted.length && /Groq sigue limitando las solicitudes/.test(naviErrorMessage_(error))) {
+        return {
+          reply: 'Groq mantuvo el límite después de varios intentos. Revisa las acciones realizadas antes de volver a intentarlo.',
+          actionsExecuted: actionsExecuted
+        };
+      }
+      throw error;
+    }
+    var choice = response.choices && response.choices[0];
+    var assistant = choice && choice.message;
     if (!assistant) throw new Error('Groq devolvió una respuesta vacía.');
     var calls = assistant.tool_calls || [];
     if (!calls.length) {
       var reply = naviMessageContent_(assistant.content).trim();
       if (!reply) throw new Error('Groq devolvió una respuesta vacía.');
+      if (choice.finish_reason === 'length' && round < maxModelTurns - 1) {
+        messages.push(assistant);
+        messages.push({
+          role: 'user',
+          content: 'Continúa exactamente desde donde terminaste, sin repetir lo ya respondido. Completa la petición original.'
+        });
+        continue;
+      }
+      if (choice.finish_reason === 'length') {
+        reply += '\n\nLa respuesta llegó al límite automático y puede estar incompleta.';
+      }
       return { reply: reply, actionsExecuted: actionsExecuted };
     }
     if (calls.length > 1) {
@@ -57,9 +90,9 @@ function naviHandleChat_(body) {
         actionsExecuted: actionsExecuted
       };
     }
-    if (round === 3) {
+    if (toolCallsExecuted >= maxToolCalls) {
       return {
-        reply: 'Llegué al límite de pasos de esta solicitud. Puedes pedirme que continúe.',
+        reply: 'Avancé con ' + maxToolCalls + ' acciones, pero no alcancé a terminar. Para evitar más cambios automáticos, detuve la solicitud.',
         actionsExecuted: actionsExecuted
       };
     }
@@ -80,6 +113,9 @@ function naviHandleChat_(body) {
     if (!args || typeof args !== 'object' || Array.isArray(args)) {
       throw new Error('Groq generó argumentos inválidos para una acción.');
     }
+    Object.keys(args).forEach(function (key) {
+      if (args[key] === null) delete args[key];
+    });
 
     var toolResponse;
     try {
@@ -92,6 +128,7 @@ function naviHandleChat_(body) {
       return { reply: toolResult.reply, actionsExecuted: actionsExecuted };
     }
     if (toolResponse.actionExecuted) actionsExecuted.push(toolResponse.actionExecuted);
+    toolCallsExecuted++;
     messages.push(assistant);
     messages.push({
       role: 'tool',
@@ -99,7 +136,10 @@ function naviHandleChat_(body) {
       content: JSON.stringify(naviCompactChatToolResult_(toolResult))
     });
   }
-  throw new Error('Navi no pudo terminar la solicitud en el límite de operaciones.');
+  return {
+    reply: 'La respuesta no terminó dentro del límite automático de pasos.',
+    actionsExecuted: actionsExecuted
+  };
 }
 
 function naviChatResolveIntentMessage_(message, history) {
@@ -195,27 +235,74 @@ function naviGroqSystemPrompt_(config, message, hasTools) {
   return parts.filter(Boolean).join('\n\n').slice(0, 4500);
 }
 
-function naviCallGroq_(apiKey, payload) {
-  var response = UrlFetchApp.fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { Authorization: 'Bearer ' + apiKey },
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
-  });
-  var status = response.getResponseCode();
-  var data;
-  try {
-    data = JSON.parse(response.getContentText());
-  } catch (error) {
-    throw new Error('Groq devolvió una respuesta no válida (HTTP ' + status + ').');
-  }
-  if (status < 200 || status >= 300) {
+function naviCallGroq_(apiKey, payload, deadline) {
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var response = UrlFetchApp.fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + apiKey },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    var status = response.getResponseCode();
+    var data;
+    try {
+      data = JSON.parse(response.getContentText());
+    } catch (error) {
+      if (status === 429) {
+        if (attempt < 2) {
+          var invalidResponseDelay = naviGroqRetryDelayMs_(response, '', attempt);
+          if (!deadline || Date.now() + invalidResponseDelay < deadline) {
+            Utilities.sleep(invalidResponseDelay);
+            continue;
+          }
+        }
+        throw new Error('Groq sigue limitando las solicitudes. Intenta de nuevo más tarde.');
+      }
+      throw new Error('Groq devolvió una respuesta no válida (HTTP ' + status + ').');
+    }
+    if (status >= 200 && status < 300) return data;
+
     var message = data.error && (data.error.message || data.error.type) ||
       'Groq devolvió HTTP ' + status + '.';
+    if (status === 429) {
+      if (attempt < 2) {
+        var delay = naviGroqRetryDelayMs_(response, message, attempt);
+        if (!deadline || Date.now() + delay < deadline) {
+          Utilities.sleep(delay);
+          continue;
+        }
+      }
+      throw new Error('Groq sigue limitando las solicitudes. Intenta de nuevo más tarde.');
+    }
     throw new Error(('Groq: ' + String(message)).slice(0, 500));
   }
-  return data;
+  throw new Error('Groq sigue limitando las solicitudes. Intenta de nuevo más tarde.');
+}
+
+function naviGroqRetryDelayMs_(response, errorMessage, attempt) {
+  var headers = response.getAllHeaders ? response.getAllHeaders() : {};
+  var headerValue = function (name) {
+    var key = Object.keys(headers).find(function (header) {
+      return header.toLowerCase() === name;
+    });
+    return key ? String(headers[key]) : '';
+  };
+  var seconds = parseFloat(headerValue('retry-after'));
+  if (!isFinite(seconds)) {
+    var retryDate = Date.parse(headerValue('retry-after'));
+    if (isFinite(retryDate)) seconds = Math.max(0, (retryDate - Date.now()) / 1000);
+  }
+  if (!isFinite(seconds)) {
+    var tokenReset = headerValue('x-ratelimit-reset-tokens').match(/([\d.]+)\s*s/i);
+    if (tokenReset) seconds = Number(tokenReset[1]);
+  }
+  if (!isFinite(seconds)) {
+    var retryMessage = String(errorMessage || '').match(/try again in\s+([\d.]+)\s*s/i);
+    if (retryMessage) seconds = Number(retryMessage[1]);
+  }
+  if (!isFinite(seconds)) seconds = Math.pow(2, attempt);
+  return Math.min(30000, Math.max(1000, Math.ceil(seconds * 1000)));
 }
 
 function naviMessageContent_(content) {
@@ -280,14 +367,14 @@ function naviDriveToolDefinitions_() {
   var jsonObject = { type: 'object', additionalProperties: true };
   return [
     naviTool_('drive_list', 'Busca o lista archivos y carpetas dentro de 2027 y sus subcarpetas.',
-      { folderId: { type: 'string', description: 'ID de una carpeta dentro de 2027; omitir para buscar en toda la carpeta raíz.' },
-        nameContains: { type: 'string', description: 'Filtro parcial por nombre.' } }, []),
+      { folderId: { type: ['string', 'null'], description: 'ID de una carpeta dentro de 2027; omitir o usar null para buscar en toda la carpeta raíz.' },
+        nameContains: { type: ['string', 'null'], description: 'Filtro parcial por nombre.' } }, []),
     naviTool_('drive_read', 'Lee texto de un Google Doc o valores de un Google Sheet dentro de 2027.',
-      { fileId: { type: 'string' }, range: { type: 'string', description: 'Rango opcional A1 para Sheets, por ejemplo Hoja1!A1:D20.' } }, ['fileId']),
+      { fileId: { type: 'string' }, range: { type: ['string', 'null'], description: 'Rango opcional A1 para Sheets, por ejemplo Hoja1!A1:D20.' } }, ['fileId']),
     naviTool_('drive_create', 'Crea una carpeta, Google Doc o Google Sheet dentro de 2027. Puede inicializar un Doc con texto.',
       { name: { type: 'string' }, type: { type: 'string', enum: ['folder', 'document', 'spreadsheet'] },
-        parentId: { type: 'string', description: 'Carpeta de destino dentro de 2027; por defecto la raíz 2027.' },
-        initialText: { type: 'string' } }, ['name', 'type']),
+        parentId: { type: ['string', 'null'], description: 'Carpeta de destino dentro de 2027; por defecto la raíz 2027.' },
+        initialText: { type: ['string', 'null'] } }, ['name', 'type']),
     naviTool_('drive_move', 'Mueve un archivo o carpeta a otra carpeta dentro de 2027.',
       { fileId: { type: 'string' }, destinationFolderId: { type: 'string' } },
       ['fileId', 'destinationFolderId']),
@@ -296,10 +383,10 @@ function naviDriveToolDefinitions_() {
     naviTool_('drive_delete', 'Envía un archivo de 2027 a la papelera; siempre pide confirmación antes de ejecutarlo.',
       { fileId: { type: 'string' } }, ['fileId']),
     naviTool_('drive_share', 'Comparte un archivo de 2027; siempre pide confirmación antes de ejecutarlo.',
-      { fileId: { type: 'string' }, email: { type: 'string' },
+      { fileId: { type: 'string' }, email: { type: ['string', 'null'] },
         role: { type: 'string', enum: ['reader', 'commenter', 'writer'] },
-        domain: { type: 'string' },
-        type: { type: 'string', enum: ['user', 'group', 'domain', 'anyone'] } },
+        domain: { type: ['string', 'null'] },
+        type: { type: ['string', 'null'], enum: ['user', 'group', 'domain', 'anyone', null] } },
       ['fileId', 'role']),
     naviTool_('docs_batch_update', 'Aplica solicitudes nativas de Google Docs API a un Doc de 2027: insertar, borrar, dar formato a texto, párrafos, tablas, estilos, etc.',
       { documentId: { type: 'string' }, requests: { type: 'array', items: jsonObject } },
@@ -313,7 +400,7 @@ function naviDriveToolDefinitions_() {
       ['spreadsheetId', 'range', 'values']),
     naviTool_('drive_comments', 'Lista, crea o edita comentarios de un archivo de 2027. Borrar comentario requiere confirmación.',
       { fileId: { type: 'string' }, operation: { type: 'string', enum: ['list', 'create', 'update', 'delete'] },
-        commentId: { type: 'string' }, content: { type: 'string' } }, ['fileId', 'operation']),
+        commentId: { type: ['string', 'null'] }, content: { type: ['string', 'null'] } }, ['fileId', 'operation']),
     naviTool_('todo_add', 'Agrega una tarea activa a una de las listas configuradas.',
       { list: { type: 'string', enum: ['work', 'personal', 'Trabajo', 'Personal'] }, text: { type: 'string' } }, ['list', 'text']),
     naviTool_('todo_set_status', 'Mueve una tarea entre activa, en pausa o completada.',

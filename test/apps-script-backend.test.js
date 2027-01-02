@@ -18,6 +18,7 @@ function createBackendRuntime() {
     outside: { id: 'outside', name: 'Private', mimeType: 'application/vnd.google-apps.document', parents: ['outsideFolder'] }
   };
   const calls = [];
+  const sleeps = [];
   const aiResponses = [];
   const props = values => ({
     getProperty: key => values.get(key) || null,
@@ -40,7 +41,8 @@ function createBackendRuntime() {
           };
           return {
             getResponseCode: () => aiResponse.status,
-            getContentText: () => JSON.stringify(aiResponse.payload)
+            getContentText: () => JSON.stringify(aiResponse.payload),
+            getAllHeaders: () => aiResponse.headers || {}
           };
         }
         if (url.startsWith('https://www.googleapis.com/v1/documents/doc')) {
@@ -81,6 +83,7 @@ function createBackendRuntime() {
       }
     },
     Utilities: {
+      sleep: milliseconds => sleeps.push(milliseconds),
       formatDate(date, timezone, pattern) {
         const iso = date.toISOString();
         if (pattern === 'yyyy-MM-dd') return iso.slice(0, 10);
@@ -98,7 +101,7 @@ function createBackendRuntime() {
     const source = fs.readFileSync(path.join(__dirname, '../apps-script', file), 'utf8');
     vm.runInNewContext(source, context, { filename: file });
   }
-  return { context, files, calls, scriptValues, userValues, aiResponses };
+  return { context, files, calls, scriptValues, userValues, aiResponses, sleeps };
 }
 
 test('Apps Script endpoint authenticates requests before dispatching actions', () => {
@@ -360,6 +363,123 @@ test('Groq continuation keeps the original Drive tools available', () => {
   assert.ok(toolNames.includes('drive_read'));
   assert.ok(payload.messages.some(message =>
     message.role === 'user' && message.content === 'El doc habits 2027 en el drive 2027'));
+});
+
+test('Groq automatically continues through more than three tool calls', () => {
+  const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
+  scriptValues.set('AI_API_KEY', 'private-groq-key');
+  const executedArgs = [];
+  context.naviExecuteChatTool_ = ({ toolName, args }) => {
+    assert.equal(toolName, 'drive_list');
+    executedArgs.push(JSON.parse(JSON.stringify(args)));
+    return { result: { text: 'Lista consultada.' }, actionExecuted: { ok: true, summary: 'Drive consultado' } };
+  };
+  for (let index = 0; index < 4; index++) {
+    aiResponses.push({
+      status: 200,
+      payload: {
+        choices: [{
+          message: {
+            role: 'assistant',
+            tool_calls: [{
+              id: 'call-' + index,
+              type: 'function',
+              function: {
+                name: 'drive_list',
+                arguments: index === 0
+                  ? JSON.stringify({ folderId: null, nameContains: null })
+                  : '{}'
+              }
+            }]
+          }
+        }]
+      }
+    });
+  }
+  aiResponses.push({
+    status: 200,
+    payload: { choices: [{ message: { role: 'assistant', content: 'Terminé la búsqueda.' } }] }
+  });
+
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chat',
+        message: 'Lista mis archivos en Drive.',
+        token: 'local-test-token'
+      })
+    }
+  });
+  const envelope = JSON.parse(response.text);
+  assert.equal(envelope.ok, true, envelope.error);
+  assert.equal(envelope.data.reply, 'Terminé la búsqueda.');
+  assert.equal(envelope.data.actionsExecuted.length, 4);
+  assert.deepEqual(executedArgs[0], {});
+  assert.equal(calls.filter(call =>
+    call.url === 'https://api.groq.com/openai/v1/chat/completions').length, 5);
+
+  const listTool = context.naviDriveToolDefinitions_().find(tool => tool.function.name === 'drive_list');
+  assert.deepEqual(JSON.parse(JSON.stringify(listTool.function.parameters.properties.folderId.type)), ['string', 'null']);
+});
+
+test('Groq continues automatically when a response hits its token limit', () => {
+  const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
+  scriptValues.set('AI_API_KEY', 'private-groq-key');
+  aiResponses.push(
+    {
+      status: 200,
+      payload: {
+        choices: [{
+          finish_reason: 'length',
+          message: { role: 'assistant', content: 'Primera parte.' }
+        }]
+      }
+    },
+    {
+      status: 200,
+      payload: {
+        choices: [{
+          finish_reason: 'stop',
+          message: { role: 'assistant', content: 'Respuesta completa.' }
+        }]
+      }
+    }
+  );
+
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({ action: 'chat', message: 'Explícame esto.', token: 'local-test-token' })
+    }
+  });
+  const envelope = JSON.parse(response.text);
+  assert.equal(envelope.ok, true, envelope.error);
+  assert.equal(envelope.data.reply, 'Respuesta completa.');
+
+  const groqCalls = calls.filter(call =>
+    call.url === 'https://api.groq.com/openai/v1/chat/completions');
+  const continuation = JSON.parse(groqCalls[1].options.payload);
+  assert.ok(continuation.messages.some(message =>
+    message.role === 'user' && /Continúa exactamente/.test(message.content)));
+});
+
+test('Groq retries rate-limited requests after the provider-provided delay', () => {
+  const { context, calls, aiResponses, sleeps } = createBackendRuntime();
+  aiResponses.push(
+    {
+      status: 429,
+      payload: { error: { message: 'Please try again in 2.5s.' } }
+    },
+    {
+      status: 200,
+      payload: { choices: [{ message: { role: 'assistant', content: 'Listo.' } }] }
+    }
+  );
+
+  const result = context.naviCallGroq_('private-groq-key', { model: 'test', messages: [] });
+  assert.equal(result.choices[0].message.content, 'Listo.');
+  assert.equal(calls.filter(call =>
+    call.url === 'https://api.groq.com/openai/v1/chat/completions').length, 2);
+  assert.deepEqual(sleeps, [2500]);
 });
 
 test('Groq chat executes one selected tool and returns its action summary', () => {
