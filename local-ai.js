@@ -12,7 +12,7 @@
     }
     if (worker) return;
 
-    worker = new Worker('./local-ai-worker.js', { type: 'module' });
+    worker = new Worker('./local-ai-worker.js?v=27', { type: 'module' });
     worker.onmessage = event => {
       const message = event.data || {};
       const request = pending.get(message.id);
