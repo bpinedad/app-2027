@@ -12,7 +12,7 @@
     }
     if (worker) return;
 
-    worker = new Worker('./local-ai-worker.js?v=27', { type: 'module' });
+    worker = new Worker('./local-ai-worker.js?v=28', { type: 'module' });
     worker.onmessage = event => {
       const message = event.data || {};
       const request = pending.get(message.id);
@@ -82,28 +82,12 @@
       'Las herramientas disponibles y sus parámetros son: ' + JSON.stringify(catalog);
   }
 
-  function responseFormatForTools(tools) {
-    const names = (Array.isArray(tools) ? tools : []).map(tool => tool.function.name);
-    return {
-      type: 'json_object',
-      schema: JSON.stringify({
-        type: 'object',
-        properties: {
-          type: { type: 'string', enum: names.length ? ['message', 'tool_call'] : ['message'] },
-          content: { type: 'string' },
-          name: { type: 'string', enum: [''].concat(names) },
-          arguments: { type: 'object', additionalProperties: true }
-        },
-        required: ['type', 'content', 'name', 'arguments'],
-        additionalProperties: false
-      })
-    };
-  }
-
   function parseStructuredResponse(message, tools) {
     let output;
     try {
-      output = JSON.parse(message && message.content || '');
+      const content = message && typeof message.content === 'string' ? message.content.trim() : '';
+      const json = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+      output = JSON.parse(json);
     } catch (error) {
       throw new Error('El modelo local no devolvió una respuesta JSON válida. Inténtalo de nuevo.');
     }
@@ -155,7 +139,6 @@
     isLoaded: () => loaded,
     compactToolResult,
     formatSystemPrompt,
-    responseFormatForTools,
     parseStructuredResponse,
     load: onProgress => {
       if (loaded) return Promise.resolve(true);
@@ -172,9 +155,6 @@
       }
       return loadPromise;
     },
-    complete: (messages, tools) => send('complete', {
-      messages,
-      responseFormat: responseFormatForTools(tools)
-    })
+    complete: messages => send('complete', { messages })
   };
 })(window);

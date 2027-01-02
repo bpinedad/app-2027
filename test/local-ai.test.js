@@ -49,25 +49,9 @@ test('local model loader reports progress and completes chat through its worker'
   assert.equal(api.isLoaded(), true);
 
   const messages = [{ role: 'user', content: 'Hola' }];
-  const completion = api.complete(messages, []);
+  const completion = api.complete(messages);
   const chatRequest = worker.messages[1];
-  assert.deepEqual(JSON.parse(JSON.stringify(chatRequest.value)), {
-    messages,
-    responseFormat: {
-      type: 'json_object',
-      schema: JSON.stringify({
-        type: 'object',
-        properties: {
-          type: { type: 'string', enum: ['message'] },
-          content: { type: 'string' },
-          name: { type: 'string', enum: [''] },
-          arguments: { type: 'object', additionalProperties: true }
-        },
-        required: ['type', 'content', 'name', 'arguments'],
-        additionalProperties: false
-      })
-    }
-  });
+  assert.deepEqual(JSON.parse(JSON.stringify(chatRequest.value)), { messages });
   worker.onmessage({
     data: {
       id: chatRequest.id,
@@ -118,12 +102,9 @@ test('local model builds JSON instructions and constrains tool names to availabl
   }];
 
   const prompt = api.formatSystemPrompt('Eres Navi.', tools);
-  const format = api.responseFormatForTools(tools);
 
   assert.match(prompt, /JSON/);
   assert.match(prompt, /drive_read/);
-  assert.deepEqual(JSON.parse(format.schema).properties.type.enum, ['message', 'tool_call']);
-  assert.deepEqual(JSON.parse(format.schema).properties.name.enum, ['', 'drive_read']);
 });
 
 test('local model parses user messages and validates tool calls before execution', () => {

@@ -2,7 +2,7 @@
 
 This directory contains the Google Apps Script Web App backend for the Navi PWA. It provides task/status context and executes authorized Google Drive tools as the deploying Google account, restricted to the configured `2027` folder. Chat inference runs locally in the PWA with WebLLM; this backend does not call an AI provider.
 
-The mobile model does not use WebLLM's native function-calling API. The PWA requests structured JSON for one tool call at a time, validates it against the available tool catalog, and the backend independently enforces its allowlist.
+The mobile model does not use WebLLM's native function-calling API or grammar-constrained output. The PWA prompts it for one structured JSON tool call at a time, validates it against the available tool catalog, and the backend independently enforces its allowlist.
 
 ## Capabilities
 
