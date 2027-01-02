@@ -6,14 +6,26 @@
   let loadPromise = null;
   const pending = new Map();
 
+  function resetWorker(error, sourceWorker) {
+    if (sourceWorker && worker !== sourceWorker) return;
+    const failedWorker = worker;
+    worker = null;
+    failedWorker?.terminate();
+    loaded = false;
+    loadPromise = null;
+    pending.forEach(request => request.reject(error));
+    pending.clear();
+  }
+
   function ensureWorker() {
     if (!navigator.gpu) {
       throw new Error('Este navegador no ofrece WebGPU; Navi no puede ejecutar IA local aquí.');
     }
     if (worker) return;
 
-    worker = new Worker('./local-ai-worker.js?v=28', { type: 'module' });
-    worker.onmessage = event => {
+    const currentWorker = new Worker('./local-ai-worker.js?v=29', { type: 'module' });
+    worker = currentWorker;
+    currentWorker.onmessage = event => {
       const message = event.data || {};
       const request = pending.get(message.id);
       if (!request) return;
@@ -23,18 +35,12 @@
         pending.delete(message.id);
         request.resolve(message.value);
       } else if (message.type === 'error') {
-        pending.delete(message.id);
-        request.reject(new Error(message.error || 'No se pudo ejecutar el modelo local.'));
+        resetWorker(new Error(message.error || 'No se pudo ejecutar el modelo local.'), currentWorker);
       }
     };
-    worker.onerror = event => {
+    currentWorker.onerror = event => {
       const error = new Error(event.message || 'Falló el trabajador de IA local.');
-      pending.forEach(request => request.reject(error));
-      pending.clear();
-      worker?.terminate();
-      worker = null;
-      loaded = false;
-      loadPromise = null;
+      resetWorker(error, currentWorker);
     };
   }
 
@@ -155,6 +161,15 @@
       }
       return loadPromise;
     },
-    complete: messages => send('complete', { messages })
+    complete: async (messages, onProgress) => {
+      try {
+        return await send('complete', { messages });
+      } catch (error) {
+        const message = String(error && error.message || error);
+        if (!/disposed|deleted object|GrammarMatcher/i.test(message)) throw error;
+        await global.App2027LocalAI.load(onProgress);
+        return send('complete', { messages });
+      }
+    }
   };
 })(window);

@@ -11,6 +11,7 @@ function createLocalAI(supported = true) {
       this.url = url;
       this.options = options;
       this.messages = [];
+      this.terminated = false;
       worker = this;
     }
 
@@ -18,7 +19,9 @@ function createLocalAI(supported = true) {
       this.messages.push(message);
     }
 
-    terminate() {}
+    terminate() {
+      this.terminated = true;
+    }
   }
 
   const window = {};
@@ -70,6 +73,43 @@ test('local model refuses to start when WebGPU is unavailable', async () => {
 
   assert.equal(api.isSupported(), false);
   await assert.rejects(api.load(), /WebGPU/);
+});
+
+test('local model restarts its worker and retries after a disposed-object error', async () => {
+  const { api, getWorker } = createLocalAI();
+  const loading = api.load();
+  const firstWorker = getWorker();
+  firstWorker.onmessage({ data: { id: firstWorker.messages[0].id, type: 'result', value: true } });
+  await loading;
+
+  const completion = api.complete([{ role: 'user', content: 'Hola' }]);
+  const firstRequest = firstWorker.messages[1];
+  firstWorker.onmessage({
+    data: {
+      id: firstRequest.id,
+      type: 'error',
+      error: 'The current Object has already been disposed'
+    }
+  });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  const retryWorker = getWorker();
+  assert.notEqual(retryWorker, firstWorker);
+  assert.equal(firstWorker.terminated, true);
+  const retryLoad = retryWorker.messages[0];
+  retryWorker.onmessage({ data: { id: retryLoad.id, type: 'result', value: true } });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const retryCompletion = retryWorker.messages.find(message => message.type === 'complete');
+  retryWorker.onmessage({
+    data: {
+      id: retryCompletion.id,
+      type: 'result',
+      value: { role: 'assistant', content: '{"type":"message","content":"Hola","name":"","arguments":{}}' }
+    }
+  });
+
+  assert.match((await completion).content, /Hola/);
+  assert.equal(api.isLoaded(), true);
 });
 
 test('large Drive results are bounded before entering the local model context', () => {
