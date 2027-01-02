@@ -1,5 +1,5 @@
 (function (global) {
-  const MODEL_ID = 'Hermes-3-Llama-3.2-3B-q4f16_1-MLC';
+  const MODEL_ID = 'Llama-3.2-1B-Instruct-q4f16_1-MLC';
   let worker = null;
   let requestId = 0;
   let loaded = false;
@@ -23,7 +23,7 @@
     }
     if (worker) return;
 
-    const currentWorker = new Worker('./local-ai-worker.js?v=30', { type: 'module' });
+    const currentWorker = new Worker('./local-ai-worker.js?v=31', { type: 'module' });
     worker = currentWorker;
     currentWorker.onmessage = event => {
       const message = event.data || {};
