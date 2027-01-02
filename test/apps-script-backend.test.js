@@ -325,6 +325,43 @@ test('Groq chat reports missing server-side API key without exposing secrets', (
   assert.match(JSON.parse(response.text).error, /AI_API_KEY/);
 });
 
+test('Groq continuation keeps the original Drive tools available', () => {
+  const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
+  scriptValues.set('AI_API_KEY', 'private-groq-key');
+  aiResponses.push({
+    status: 200,
+    payload: { choices: [{ message: { role: 'assistant', content: 'Ya terminé de revisar el documento.' } }] }
+  });
+
+  const response = context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'chat',
+        message: 'Continúa',
+        history: [
+          { role: 'user', content: 'El doc habits 2027 en el drive 2027' },
+          { role: 'assistant', content: 'Llegué al límite de pasos. Puedes pedirme que continúe.' },
+          { role: 'user', content: 'Continúa' },
+          { role: 'assistant', content: 'Ocurrió un error.' }
+        ],
+        token: 'local-test-token'
+      })
+    }
+  });
+  const envelope = JSON.parse(response.text);
+  assert.equal(envelope.ok, true, envelope.error);
+  assert.equal(envelope.data.reply, 'Ya terminé de revisar el documento.');
+
+  const groqCall = calls.find(call =>
+    call.url === 'https://api.groq.com/openai/v1/chat/completions');
+  const payload = JSON.parse(groqCall.options.payload);
+  const toolNames = payload.tools.map(tool => tool.function.name);
+  assert.equal(payload.tool_choice, 'auto');
+  assert.ok(toolNames.includes('drive_read'));
+  assert.ok(payload.messages.some(message =>
+    message.role === 'user' && message.content === 'El doc habits 2027 en el drive 2027'));
+});
+
 test('Groq chat executes one selected tool and returns its action summary', () => {
   const { context, calls, scriptValues, aiResponses } = createBackendRuntime();
   scriptValues.set('AI_API_KEY', 'private-groq-key');

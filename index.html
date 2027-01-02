@@ -951,7 +951,7 @@
         const request = await apiPost({
           action: 'chat',
           message: requestMessage,
-          history: state.chatHistory.slice(-4)
+          history: state.chatHistory.slice(-20)
         });
         setModelStatus('connected');
         $('aiProviderStatus').textContent = 'Groq está conectado.';

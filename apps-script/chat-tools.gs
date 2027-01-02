@@ -15,12 +15,14 @@ function naviHandleChat_(body) {
   var ai = config.ai || {};
   var model = String(ai.model || 'openai/gpt-oss-120b').trim();
   if (!model || model.length > 120) throw new Error('El modelo de Groq configurado no es válido.');
-  var availableTools = naviChatSelectTools_(userMessage);
+  var history = Array.isArray(body.history) ? body.history.slice(-20) : [];
+  var intentMessage = naviChatResolveIntentMessage_(userMessage, history);
+  var availableTools = naviChatSelectTools_(intentMessage);
   var messages = [{
     role: 'system',
-    content: naviGroqSystemPrompt_(config, userMessage, availableTools.length > 0)
+    content: naviGroqSystemPrompt_(config, intentMessage, availableTools.length > 0)
   }];
-  (Array.isArray(body.history) ? body.history : []).slice(-4).forEach(function (item) {
+  history.slice(-4).forEach(function (item) {
     if (item && (item.role === 'user' || item.role === 'assistant') &&
         typeof item.content === 'string' && item.content.trim()) {
       messages.push({ role: item.role, content: item.content.trim().slice(0, 1200) });
@@ -98,6 +100,21 @@ function naviHandleChat_(body) {
     });
   }
   throw new Error('Navi no pudo terminar la solicitud en el límite de operaciones.');
+}
+
+function naviChatResolveIntentMessage_(message, history) {
+  var text = String(message || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!/\b(continua|continue|sigue|prosigue)\b/.test(text)) return message;
+
+  for (var i = history.length - 1; i >= 0; i--) {
+    var item = history[i];
+    if (!item || item.role !== 'user' || typeof item.content !== 'string') continue;
+    var previousMessage = item.content.trim().slice(0, 3000);
+    var previousText = previousMessage.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/\b(continua|continue|sigue|prosigue)\b/.test(previousText)) continue;
+    if (naviChatSelectTools_(previousMessage).length) return previousMessage;
+  }
+  return message;
 }
 
 function naviChatSelectTools_(message) {
