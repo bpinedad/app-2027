@@ -144,7 +144,10 @@ function naviHandleChat_(body) {
 
 function naviChatResolveIntentMessage_(message, history) {
   var text = String(message || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (!/\b(continua|continue|sigue|prosigue)\b/.test(text)) return message;
+  if (naviChatSelectTools_(message).length) return message;
+  var continuation = /\b(continua|continue|sigue|prosigue)\b/.test(text);
+  var followUp = /\b(checa|checar|revisa|revisar|busca|buscar|mira|mirar|encuentra|encontrar|identifica|identificar|verifica|verificar|consulta|consultar)\b/.test(text);
+  if (!continuation && !followUp) return message;
 
   for (var i = history.length - 1; i >= 0; i--) {
     var item = history[i];
@@ -152,7 +155,9 @@ function naviChatResolveIntentMessage_(message, history) {
     var previousMessage = item.content.trim().slice(0, 3000);
     var previousText = previousMessage.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (/\b(continua|continue|sigue|prosigue)\b/.test(previousText)) continue;
-    if (naviChatSelectTools_(previousMessage).length) return previousMessage;
+    if (naviChatSelectTools_(previousMessage).length) {
+      return previousMessage + '\n\nSeguimiento del usuario: ' + message;
+    }
   }
   return message;
 }
@@ -167,7 +172,7 @@ function naviChatSelectTools_(message) {
     });
   };
   var taskIntent = /\b(tarea|tareas|pendiente|pendientes|mision|misiones|task|tasks)\b/.test(text);
-  var sheetIntent = /\b(excel|hoja|hojas|sheet|spreadsheet|celda|celdas|rango|fila|filas|columna|columnas|formula|formulas|tabla)\b/.test(text);
+  var sheetIntent = /\b(excel|hoja|hojas|sheet|sheets|spreadsheet|spreadsheets|tab|tabs|pestana|pestanas|worksheet|worksheets|celda|celdas|rango|fila|filas|columna|columnas|formula|formulas|tabla)\b/.test(text);
   var docIntent = /\b(documento|documentos|google docs|doc)\b/.test(text);
   var driveIntent = /\b(drive|archivo|archivos|carpeta|carpetas|google)\b/.test(text);
   var createIntent = /\b(crea|crear|nuevo|nueva)\b/.test(text);
